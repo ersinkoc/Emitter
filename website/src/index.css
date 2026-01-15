@@ -104,6 +104,84 @@
   background: radial-gradient(ellipse 80% 50% at 50% -20%, hsl(221 83% 53% / 0.12), transparent);
 }
 
+/* CodeShine code block styles */
+.cs-codeblock {
+  overflow-x: auto !important;
+  margin: 0 !important;
+}
+
+.cs-code {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.cs-line {
+  display: flex !important;
+  width: 100% !important;
+  min-height: 1.5em;
+}
+
+.cs-line-number {
+  display: inline-block !important;
+  min-width: 3em !important;
+  padding-right: 1em !important;
+  text-align: right !important;
+  user-select: none !important;
+  opacity: 0.5;
+  flex-shrink: 0;
+}
+
+.cs-line-content {
+  display: inline !important;
+  flex: 1;
+  white-space: pre !important;
+}
+
+.cs-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 0.5rem 1rem !important;
+  border-bottom: 1px solid hsl(var(--border));
+  font-size: 0.875rem;
+}
+
+.cs-filename {
+  opacity: 0.7;
+}
+
+.cs-language-badge {
+  font-size: 0.75rem;
+  opacity: 0.5;
+  text-transform: uppercase;
+}
+
+.cs-copy-button {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem !important;
+  border-radius: 0.25rem;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+
+.cs-copy-button:hover {
+  opacity: 1;
+}
+
+.cs-copy-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.cs-copy-text {
+  font-size: 0.75rem;
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *,

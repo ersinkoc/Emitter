@@ -15,14 +15,15 @@ export function CodeBlock({
   showLineNumbers = true
 }: CodeBlockProps) {
   const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
 
   return (
-    <div className="my-4">
+    <div className="my-4 overflow-hidden rounded-lg">
       <CodeshinBlock
         code={code.trim()}
         language={language}
         filename={filename}
-        theme={resolvedTheme === 'dark' ? 'github-dark' : 'github-light'}
+        theme={isDark ? 'github-dark' : 'github-light'}
         lineNumbers={showLineNumbers}
         copyButton={true}
         showLanguageBadge={true}
