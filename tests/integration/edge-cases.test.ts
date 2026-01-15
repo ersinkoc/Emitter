@@ -84,7 +84,7 @@ describe('Edge Cases', () => {
   describe('Empty and Edge Values', () => {
     it('should handle undefined payload', () => {
       interface Events {
-        'empty': undefined;
+        empty: undefined;
       }
       const emitter = createEmitter<Events>();
       const handler = vi.fn();
@@ -97,7 +97,7 @@ describe('Edge Cases', () => {
 
     it('should handle null payload', () => {
       interface Events {
-        'nullable': null;
+        nullable: null;
       }
       const emitter = createEmitter<Events>();
       const handler = vi.fn();
@@ -110,7 +110,7 @@ describe('Edge Cases', () => {
 
     it('should handle complex object payloads', () => {
       interface Events {
-        'complex': {
+        complex: {
           nested: {
             array: number[];
             map: Map<string, number>;
@@ -256,9 +256,9 @@ describe('Edge Cases', () => {
   describe('Type Safety', () => {
     it('should maintain type safety with generics', () => {
       interface TypedEvents {
-        'number': number;
-        'string': string;
-        'object': { id: number; name: string };
+        number: number;
+        string: string;
+        object: { id: number; name: string };
       }
 
       const emitter = createEmitter<TypedEvents>();

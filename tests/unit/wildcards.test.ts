@@ -1,10 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  matchesPattern,
-  extractPrefix,
-  isWildcard,
-  isPatternWildcard,
-} from '../../src/wildcards';
+import { matchesPattern, extractPrefix, isWildcard, isPatternWildcard } from '../../src/wildcards';
 
 describe('wildcards', () => {
   describe('matchesPattern', () => {

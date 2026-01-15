@@ -203,10 +203,7 @@ export interface EmitterInstance<TEvents extends EventMap> {
    * @param handler - Handler function
    * @returns Unsubscribe function
    */
-  prependOnceListener<K extends keyof TEvents>(
-    event: K,
-    handler: Handler<TEvents[K]>
-  ): Unsubscribe;
+  prependOnceListener<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): Unsubscribe;
 
   // === Unsubscription Methods ===
 
@@ -302,7 +299,9 @@ export interface EmitterInstance<TEvents extends EventMap> {
 /**
  * Default emitter options.
  */
-export const DEFAULT_OPTIONS: Required<Pick<EmitterOptions, 'errorHandling' | 'maxListeners' | 'debug'>> = {
+export const DEFAULT_OPTIONS: Required<
+  Pick<EmitterOptions, 'errorHandling' | 'maxListeners' | 'debug'>
+> = {
   errorHandling: 'emit',
   maxListeners: 10,
   debug: false,

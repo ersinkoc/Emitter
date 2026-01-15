@@ -46,10 +46,7 @@ const noopLogger: EmitterLogger = {
  * silentLogger.log('This will NOT be logged');
  * ```
  */
-export function createDebugLogger(
-  enabled: boolean,
-  customLogger?: EmitterLogger
-): EmitterLogger {
+export function createDebugLogger(enabled: boolean, customLogger?: EmitterLogger): EmitterLogger {
   if (!enabled) {
     return noopLogger;
   }

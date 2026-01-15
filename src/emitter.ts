@@ -64,9 +64,7 @@ interface ResolvedOptions {
  * }
  * ```
  */
-export class Emitter<TEvents extends EventMap = EventMap>
-  implements EmitterInstance<TEvents>
-{
+export class Emitter<TEvents extends EventMap = EventMap> implements EmitterInstance<TEvents> {
   /** Handler storage */
   private store: HandlerStore;
 
@@ -205,10 +203,7 @@ export class Emitter<TEvents extends EventMap = EventMap>
    * // Output: First, Second
    * ```
    */
-  prependListener<K extends keyof TEvents>(
-    event: K,
-    handler: Handler<TEvents[K]>
-  ): Unsubscribe {
+  prependListener<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): Unsubscribe {
     this.validateEvent(event as string);
     this.validateHandler(handler);
 
@@ -346,9 +341,7 @@ export class Emitter<TEvents extends EventMap = EventMap>
       args: isWildcard || pattern ? [event, payload] : [payload],
     }));
 
-    executeHandlersSync(handlersWithArgs, (error) =>
-      this.handleEmitError(error, event as string)
-    );
+    executeHandlersSync(handlersWithArgs, (error) => this.handleEmitError(error, event as string));
   }
 
   /**
@@ -369,10 +362,7 @@ export class Emitter<TEvents extends EventMap = EventMap>
    * // results = ['saved']
    * ```
    */
-  async emitAsync<K extends keyof TEvents>(
-    event: K,
-    payload: TEvents[K]
-  ): Promise<unknown[]> {
+  async emitAsync<K extends keyof TEvents>(event: K, payload: TEvents[K]): Promise<unknown[]> {
     this.debugLogger.log(DebugMessages.emitAsync(event as string));
 
     const matchingHandlers = this.store.getMatching(event as string);

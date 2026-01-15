@@ -65,9 +65,9 @@ describe('Full Usage Integration Tests', () => {
   describe('Extending Emitter Class', () => {
     it('should work with class extension', () => {
       interface ChatEvents {
-        'message': { from: string; text: string };
-        'join': { userId: string };
-        'leave': { userId: string };
+        message: { from: string; text: string };
+        join: { userId: string };
+        leave: { userId: string };
       }
 
       class ChatRoom extends Emitter<ChatEvents> {

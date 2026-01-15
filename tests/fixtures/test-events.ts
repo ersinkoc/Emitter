@@ -6,23 +6,23 @@
  * Test event map for typed emitter tests.
  */
 export interface TestEvents {
-  'message': string;
+  message: string;
   'user:login': { userId: string; timestamp: number };
   'user:logout': { userId: string };
   'user:update': { userId: string; changes: Record<string, unknown> };
   'post:create': { postId: string; title: string };
   'post:delete': { postId: string };
-  'error': Error;
-  'data': number;
-  'empty': undefined;
+  error: Error;
+  data: number;
+  empty: undefined;
 }
 
 /**
  * Simple event map for basic tests.
  */
 export interface SimpleEvents {
-  'ping': string;
-  'pong': string;
+  ping: string;
+  pong: string;
 }
 
 /**

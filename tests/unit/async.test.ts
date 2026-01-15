@@ -42,10 +42,7 @@ describe('async', () => {
       const handler = vi.fn((a, b) => a + b);
       const onError = vi.fn();
 
-      const results = await executeHandlersAsync(
-        [{ handler, args: [1, 2] }],
-        onError
-      );
+      const results = await executeHandlersAsync([{ handler, args: [1, 2] }], onError);
 
       expect(results).toEqual([3]);
       expect(handler).toHaveBeenCalledWith(1, 2);
@@ -58,10 +55,7 @@ describe('async', () => {
       });
       const onError = vi.fn();
 
-      const results = await executeHandlersAsync(
-        [{ handler, args: [] }],
-        onError
-      );
+      const results = await executeHandlersAsync([{ handler, args: [] }], onError);
 
       expect(results).toEqual([]);
       expect(onError).toHaveBeenCalledWith(error);
@@ -74,10 +68,7 @@ describe('async', () => {
       });
       const onError = vi.fn();
 
-      const results = await executeHandlersAsync(
-        [{ handler, args: [] }],
-        onError
-      );
+      const results = await executeHandlersAsync([{ handler, args: [] }], onError);
 
       expect(results).toEqual([]);
       expect(onError).toHaveBeenCalledWith(error);
