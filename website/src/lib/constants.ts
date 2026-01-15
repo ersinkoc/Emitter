@@ -1,0 +1,7 @@
+export const PACKAGE_NAME = '@oxog/emitter';
+export const PACKAGE_SHORT_NAME = 'emitter';
+export const GITHUB_REPO = 'ersinkoc/emitter';
+export const NPM_PACKAGE = '@oxog/emitter';
+export const VERSION = '1.0.0';
+export const DESCRIPTION = 'Type-safe event emitter with wildcard support, async emit, and configurable error handling';
+export const DOMAIN = 'emitter.oxog.dev';

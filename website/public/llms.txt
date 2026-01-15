@@ -1,0 +1,92 @@
+# @oxog/emitter
+
+Type-safe event emitter with wildcard support, async emit, and configurable error handling.
+
+## Install
+```bash
+npm install @oxog/emitter
+```
+
+## Quick Start
+```typescript
+import { createEmitter } from '@oxog/emitter';
+
+interface Events {
+  'message': string;
+  'user:login': { userId: string };
+}
+
+const emitter = createEmitter<Events>();
+
+// Subscribe
+emitter.on('message', (msg) => console.log(msg));
+emitter.once('user:login', (data) => console.log(data.userId));
+
+// Emit
+emitter.emit('message', 'Hello!');
+emitter.emit('user:login', { userId: '123' });
+
+// Unsubscribe
+const unsub = emitter.on('message', handler);
+unsub();
+```
+
+## API
+
+### Factory
+- `createEmitter<T>(options?)` - Create emitter instance
+
+### Class
+- `new Emitter<T>(options?)` - Extendable class
+
+### Subscribe
+- `on(event, handler)` - Subscribe, returns unsubscribe fn
+- `once(event, handler)` - Subscribe once
+- `prependListener(event, handler)` - Add to front
+- `prependOnceListener(event, handler)` - Add once to front
+
+### Unsubscribe
+- `off(event, handler)` - Remove handler
+- `offAll(event?)` - Remove all for event
+- `clear()` - Remove all handlers
+
+### Emit
+- `emit(event, payload)` - Sync emit
+- `emitAsync(event, payload)` - Async emit, returns Promise<unknown[]>
+
+### Inspect
+- `listenerCount(event)` - Count listeners
+- `listeners(event)` - Get handlers array
+- `eventNames()` - Get all event names
+- `hasListeners(event)` - Check if has listeners
+
+### Config
+- `getMaxListeners()` - Get limit
+- `setMaxListeners(n)` - Set limit (0=disabled)
+- `isDebug()` - Check debug mode
+- `setDebug(bool)` - Toggle debug
+
+## Wildcards
+```typescript
+emitter.on('*', (event, payload) => {}); // All events
+emitter.on('user:*', (event, payload) => {}); // Pattern match
+```
+
+## Options
+```typescript
+{
+  errorHandling: 'emit' | 'throw' | 'silent',
+  onError: (error, eventName) => void,
+  maxListeners: number, // default: 10, 0=disabled
+  debug: boolean,
+  logger: { log, warn, error }
+}
+```
+
+## Types
+```typescript
+type EventMap = Record<string, unknown>;
+type Handler<T> = (payload: T) => MaybePromise<unknown>;
+type WildcardHandler = (event: string, payload: unknown) => MaybePromise<unknown>;
+type Unsubscribe = () => void;
+```
