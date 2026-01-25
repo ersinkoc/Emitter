@@ -21,37 +21,73 @@ console.log(hadListeners); // true or false`}
         filename="emit.ts"
       />
 
-      <h2 className="text-xl font-semibold mt-8 mb-4">Asynchronous Emit</h2>
+      <h2 className="text-xl font-semibold mt-8 mb-4">Sequential Async Emit</h2>
       <p className="text-[hsl(var(--muted-foreground))] mb-4">
-        Use <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">emitAsync()</code> when handlers are async:
+        Use <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">emitAsync()</code> to run handlers one after another (waterfall pattern):
       </p>
 
-      <CodeBlock 
-        code={`// Async handlers
+      <CodeBlock
+        code={`// Async handlers run sequentially
 emitter.on('data:save', async (data) => {
-  await saveToDatabase(data);
+  await saveToDatabase(data);  // Runs first
+  return 'saved';
 });
 
-// Wait for all handlers to complete
-await emitter.emitAsync('data:save', { id: 1, value: 'test' });
-console.log('All handlers completed');`}
+emitter.on('data:save', async (data) => {
+  await notifyUser(data);      // Runs after first completes
+  return 'notified';
+});
+
+// Wait for all handlers to complete in sequence
+const results = await emitter.emitAsync('data:save', { id: 1 });
+// results = ['saved', 'notified']`}
         language="typescript"
         filename="emitAsync.ts"
       />
 
-      <h2 className="text-xl font-semibold mt-8 mb-4">Emit Strategies</h2>
+      <h2 className="text-xl font-semibold mt-8 mb-4">Parallel Async Emit</h2>
       <p className="text-[hsl(var(--muted-foreground))] mb-4">
-        <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">emitAsync</code> supports parallel and sequential execution:
+        Use <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">emitParallel()</code> to run all handlers concurrently:
       </p>
 
-      <CodeBlock 
-        code={`// Parallel execution (default) - all handlers run concurrently
-await emitter.emitAsync('event', data);
+      <CodeBlock
+        code={`// All handlers start immediately and run in parallel
+emitter.on('notify', async (data) => {
+  await sendEmail(data);       // Starts immediately
+  return 'email';
+});
 
-// Sequential execution - handlers run one after another
-await emitter.emitAsync('event', data, { mode: 'sequential' });`}
+emitter.on('notify', async (data) => {
+  await sendSMS(data);         // Starts immediately (parallel)
+  return 'sms';
+});
+
+// 10 handlers × 100ms = ~100ms total (vs 1000ms with emitAsync)
+const results = await emitter.emitParallel('notify', { userId: '123' });
+// results = ['email', 'sms'] - maintains registration order`}
         language="typescript"
-        filename="strategies.ts"
+        filename="emitParallel.ts"
+      />
+
+      <h2 className="text-xl font-semibold mt-8 mb-4">When to Use Which</h2>
+      <p className="text-[hsl(var(--muted-foreground))] mb-4">
+        Choose the right emit method based on your needs:
+      </p>
+
+      <CodeBlock
+        code={`// emitAsync - Sequential execution
+// Use when: Handler order matters, or handlers depend on each other
+await emitter.emitAsync('pipeline', data);
+
+// emitParallel - Concurrent execution
+// Use when: Handlers are independent and speed matters
+await emitter.emitParallel('notifications', data);
+
+// emit - Fire and forget
+// Use when: You don't need to wait for handlers
+emitter.emit('analytics', data);`}
+        language="typescript"
+        filename="comparison.ts"
       />
     </article>
   );

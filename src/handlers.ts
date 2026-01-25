@@ -3,8 +3,8 @@
  * @packageDocumentation
  */
 
-import type { WildcardHandler, PatternHandler, AnyFunction } from './types';
-import { isWildcard, isPatternWildcard, extractPrefix, matchesPattern } from './wildcards';
+import type { AnyFunction } from './types';
+import { isWildcard, isPatternWildcard, extractPrefix } from './wildcards';
 
 /**
  * Handler entry with metadata.
@@ -16,6 +16,16 @@ export interface HandlerEntry {
   isWildcard: boolean;
   /** The pattern prefix (for pattern handlers) */
   pattern?: string;
+  /** Priority for ordering (lower = earlier) */
+  priority: number;
+}
+
+/**
+ * Internal handler storage with priority.
+ */
+interface StoredHandler {
+  handler: AnyFunction;
+  priority: number;
 }
 
 /**
@@ -31,24 +41,30 @@ export interface HandlerEntry {
  * ```
  */
 export class HandlerStore {
-  /** Regular event handlers (event -> handlers) */
-  private handlers = new Map<string, AnyFunction[]>();
+  /** Regular event handlers (event -> handlers with priority) */
+  private handlers = new Map<string, StoredHandler[]>();
 
-  /** Global wildcard (*) handlers */
-  private wildcardHandlers: WildcardHandler[] = [];
+  /** Global wildcard (*) handlers with priority */
+  private wildcardHandlers: StoredHandler[] = [];
 
-  /** Pattern handlers (prefix -> handlers) */
-  private patternHandlers = new Map<string, PatternHandler[]>();
+  /** Pattern handlers (prefix -> handlers with priority) */
+  private patternHandlers = new Map<string, StoredHandler[]>();
 
   /** Maps original handlers to their once wrappers */
   private onceWrappers = new WeakMap<AnyFunction, AnyFunction>();
+
+  /** Global priority counter for ordering */
+  private priorityCounter = 0;
+
+  /** Prepend base priority (negative to come before regular handlers) */
+  private prependPriorityCounter = 0;
 
   /**
    * Add a handler to the store.
    *
    * @param event - Event name or pattern
    * @param handler - Handler function
-   * @param prepend - Add to beginning if true
+   * @param prepend - Add to beginning if true (globally, across all handler types)
    *
    * @example
    * ```typescript
@@ -57,12 +73,12 @@ export class HandlerStore {
    * ```
    */
   add(event: string, handler: AnyFunction, prepend = false): void {
+    // Assign priority: prepended handlers get negative priority (run first)
+    const priority = prepend ? --this.prependPriorityCounter : ++this.priorityCounter;
+    const stored: StoredHandler = { handler, priority };
+
     if (isWildcard(event)) {
-      if (prepend) {
-        this.wildcardHandlers.unshift(handler as WildcardHandler);
-      } else {
-        this.wildcardHandlers.push(handler as WildcardHandler);
-      }
+      this.wildcardHandlers.push(stored);
       return;
     }
 
@@ -70,11 +86,7 @@ export class HandlerStore {
       const prefix = extractPrefix(event);
       if (prefix) {
         const existing = this.patternHandlers.get(prefix) ?? [];
-        if (prepend) {
-          existing.unshift(handler as PatternHandler);
-        } else {
-          existing.push(handler as PatternHandler);
-        }
+        existing.push(stored);
         this.patternHandlers.set(prefix, existing);
       }
       return;
@@ -82,11 +94,7 @@ export class HandlerStore {
 
     // Regular event
     const existing = this.handlers.get(event) ?? [];
-    if (prepend) {
-      existing.unshift(handler);
-    } else {
-      existing.push(handler);
-    }
+    existing.push(stored);
     this.handlers.set(event, existing);
   }
 
@@ -128,7 +136,7 @@ export class HandlerStore {
    */
   remove(event: string, handler: AnyFunction): boolean {
     if (isWildcard(event)) {
-      const index = this.wildcardHandlers.indexOf(handler as WildcardHandler);
+      const index = this.wildcardHandlers.findIndex((s) => s.handler === handler);
       if (index !== -1) {
         this.wildcardHandlers.splice(index, 1);
         return true;
@@ -141,7 +149,7 @@ export class HandlerStore {
       if (prefix) {
         const handlers = this.patternHandlers.get(prefix);
         if (handlers) {
-          const index = handlers.indexOf(handler as PatternHandler);
+          const index = handlers.findIndex((s) => s.handler === handler);
           if (index !== -1) {
             handlers.splice(index, 1);
             if (handlers.length === 0) {
@@ -157,7 +165,7 @@ export class HandlerStore {
     // Regular event
     const handlers = this.handlers.get(event);
     if (handlers) {
-      const index = handlers.indexOf(handler);
+      const index = handlers.findIndex((s) => s.handler === handler);
       if (index !== -1) {
         handlers.splice(index, 1);
         if (handlers.length === 0) {
@@ -171,52 +179,65 @@ export class HandlerStore {
 
   /**
    * Get all handlers for a specific event (exact match only).
+   * Handlers are sorted by priority (prepended handlers first).
    *
    * @param event - Event name
    * @returns Array of handlers
    */
   get(event: string): AnyFunction[] {
-    if (isWildcard(event)) {
-      return [...this.wildcardHandlers];
-    }
+    let stored: StoredHandler[];
 
-    if (isPatternWildcard(event)) {
+    if (isWildcard(event)) {
+      stored = this.wildcardHandlers;
+    } else if (isPatternWildcard(event)) {
       // When isPatternWildcard is true, extractPrefix always returns non-null
       const prefix = extractPrefix(event) as string;
-      return [...(this.patternHandlers.get(prefix) ?? [])];
+      stored = this.patternHandlers.get(prefix) ?? [];
+    } else {
+      stored = this.handlers.get(event) ?? [];
     }
 
-    return [...(this.handlers.get(event) ?? [])];
+    // Sort by priority and return handlers only
+    return [...stored].sort((a, b) => a.priority - b.priority).map((s) => s.handler);
   }
 
   /**
    * Get all handlers that should receive an event (including wildcards).
+   * Uses O(1) prefix lookup instead of O(N) iteration over all patterns.
+   * Results are sorted by priority (prepended handlers run first).
    *
    * @param event - Event name
-   * @returns Array of handler entries with metadata
+   * @returns Array of handler entries with metadata, sorted by priority
    */
   getMatching(event: string): HandlerEntry[] {
     const result: HandlerEntry[] = [];
 
     // Regular handlers for this event
     const regularHandlers = this.handlers.get(event) ?? [];
-    for (const handler of regularHandlers) {
-      result.push({ handler, isWildcard: false });
+    for (const { handler, priority } of regularHandlers) {
+      result.push({ handler, isWildcard: false, priority });
     }
 
     // Wildcard handlers
-    for (const handler of this.wildcardHandlers) {
-      result.push({ handler, isWildcard: true });
+    for (const { handler, priority } of this.wildcardHandlers) {
+      result.push({ handler, isWildcard: true, priority });
     }
 
-    // Pattern handlers that match
-    for (const [prefix, handlers] of this.patternHandlers) {
-      if (matchesPattern(event, `${prefix}:*`)) {
-        for (const handler of handlers) {
-          result.push({ handler, isWildcard: false, pattern: `${prefix}:*` });
+    // Pattern handlers - O(1) lookup using prefix extraction
+    // Extract prefix from event name (e.g., 'user:login' -> 'user')
+    const colonIndex = event.indexOf(':');
+    if (colonIndex > 0) {
+      const prefix = event.slice(0, colonIndex);
+      const patternHandlers = this.patternHandlers.get(prefix);
+      if (patternHandlers) {
+        for (const { handler, priority } of patternHandlers) {
+          result.push({ handler, isWildcard: false, pattern: `${prefix}:*`, priority });
         }
       }
     }
+
+    // Sort by priority (lower numbers first - prepended handlers have negative priority)
+    result.sort((a, b) => a.priority - b.priority);
 
     return result;
   }

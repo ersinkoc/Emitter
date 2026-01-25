@@ -6,7 +6,7 @@
 import { HandlerStore } from './handlers';
 import { handleError, EmitErrorMarker } from './errors';
 import { createDebugLogger, DebugMessages, defaultLogger } from './debug';
-import { executeHandlersAsync, executeHandlersSync } from './async';
+import { executeHandlersAsync, executeHandlersParallel, executeHandlersSync } from './async';
 import type {
   EventMap,
   Unsubscribe,
@@ -286,6 +286,42 @@ export class Emitter<TEvents extends EventMap = EventMap> implements EmitterInst
   }
 
   /**
+   * Alias for `on`. Node.js EventEmitter compatibility.
+   *
+   * @param event - Event name
+   * @param handler - Handler function
+   * @returns Unsubscribe function
+   */
+  addListener<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): Unsubscribe;
+  addListener(event: '*', handler: WildcardHandler): Unsubscribe;
+  addListener(event: `${string}:*`, handler: PatternHandler): Unsubscribe;
+  addListener(event: string, handler: AnyFunction): Unsubscribe {
+    return this.on(event as keyof TEvents, handler as Handler<TEvents[keyof TEvents]>);
+  }
+
+  /**
+   * Alias for `off`. Node.js EventEmitter compatibility.
+   *
+   * @param event - Event name
+   * @param handler - Handler to remove
+   */
+  removeListener<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): void;
+  removeListener(event: '*', handler: WildcardHandler): void;
+  removeListener(event: `${string}:*`, handler: PatternHandler): void;
+  removeListener(event: string, handler: AnyFunction): void {
+    this.off(event as keyof TEvents, handler as Handler<TEvents[keyof TEvents]>);
+  }
+
+  /**
+   * Alias for `offAll`. Node.js EventEmitter compatibility.
+   *
+   * @param event - Optional event name. If omitted, removes all handlers.
+   */
+  removeAllListeners<K extends keyof TEvents>(event?: K): void {
+    this.offAll(event);
+  }
+
+  /**
    * Remove all handlers for an event.
    *
    * @param event - Optional event name. If omitted, removes all handlers.
@@ -345,7 +381,8 @@ export class Emitter<TEvents extends EventMap = EventMap> implements EmitterInst
   }
 
   /**
-   * Emit an event and wait for all handlers to complete.
+   * Emit an event and wait for all handlers to complete (sequential).
+   * Handlers are executed one after another (waterfall pattern).
    *
    * @param event - Event name
    * @param payload - Event payload
@@ -372,6 +409,45 @@ export class Emitter<TEvents extends EventMap = EventMap> implements EmitterInst
     }));
 
     return executeHandlersAsync(handlersWithArgs, (error) =>
+      this.handleEmitError(error, event as string)
+    );
+  }
+
+  /**
+   * Emit an event and run all handlers in parallel.
+   * All handlers start immediately and run concurrently.
+   * Results are returned in the original handler registration order.
+   *
+   * @param event - Event name
+   * @param payload - Event payload
+   * @returns Promise resolving to array of handler results
+   *
+   * @example
+   * ```typescript
+   * // With 3 handlers each taking 100ms, this completes in ~100ms
+   * emitter.on('notify', async (data) => {
+   *   await sendEmail(data);
+   *   return 'email';
+   * });
+   * emitter.on('notify', async (data) => {
+   *   await sendSMS(data);
+   *   return 'sms';
+   * });
+   *
+   * const results = await emitter.emitParallel('notify', { userId: '123' });
+   * // results = ['email', 'sms'] - completed in parallel
+   * ```
+   */
+  async emitParallel<K extends keyof TEvents>(event: K, payload: TEvents[K]): Promise<unknown[]> {
+    this.debugLogger.log(DebugMessages.emitAsync(event as string));
+
+    const matchingHandlers = this.store.getMatching(event as string);
+    const handlersWithArgs = matchingHandlers.map(({ handler, isWildcard, pattern }) => ({
+      handler,
+      args: isWildcard || pattern ? [event, payload] : [payload],
+    }));
+
+    return executeHandlersParallel(handlersWithArgs, (error) =>
       this.handleEmitError(error, event as string)
     );
   }

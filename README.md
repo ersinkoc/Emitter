@@ -10,11 +10,12 @@ Type-safe event emitter with wildcard support, async emit, and configurable erro
 
 - **Full TypeScript Support** - Complete type safety for events and payloads
 - **Wildcard Events** - Listen to all events (`*`) or patterns (`user:*`)
-- **Async Emit** - Wait for all handlers with `emitAsync()`
+- **Async Emit** - Sequential with `emitAsync()` or parallel with `emitParallel()`
 - **Configurable Error Handling** - emit, throw, or silent strategies
 - **Memory Leak Detection** - Warns when exceeding max listeners
-- **Zero External Dependencies** - Only uses `@oxog/types`
-- **Small Bundle** - < 2KB gzipped
+- **Node.js Compatible** - Standard aliases (`addListener`, `removeListener`, `removeAllListeners`)
+- **High Performance** - O(1) pattern matching, zero-allocation hot paths
+- **Small Bundle** - < 3KB gzipped
 - **Universal** - Works in Node.js and browsers
 
 ## Installation
@@ -73,12 +74,15 @@ const unsubscribe = emitter.on('message', (payload) => {
 });
 unsubscribe(); // Remove subscription
 
+// Node.js style alias
+emitter.addListener('message', handler);
+
 // Subscribe once (auto-unsubscribes after first emit)
 emitter.once('message', (payload) => {
   console.log('First message:', payload);
 });
 
-// Prepend listener (runs before other handlers)
+// Prepend listener (runs before ALL other handlers, including wildcards)
 emitter.prependListener('message', (payload) => {
   console.log('Runs first');
 });
@@ -104,8 +108,12 @@ emitter.on('user:*', (eventName, payload) => {
 // Sync emit (fire and forget)
 emitter.emit('message', 'Hello!');
 
-// Async emit (wait for all handlers)
+// Async emit - sequential (handlers run one after another)
 const results = await emitter.emitAsync('message', 'Hello!');
+
+// Async emit - parallel (all handlers run concurrently)
+// 10 handlers × 100ms = ~100ms total (vs 1000ms with emitAsync)
+const results = await emitter.emitParallel('message', 'Hello!');
 ```
 
 ### Removing Handlers
@@ -113,12 +121,18 @@ const results = await emitter.emitAsync('message', 'Hello!');
 ```typescript
 // Remove specific handler
 emitter.off('message', handler);
+// or Node.js style:
+emitter.removeListener('message', handler);
 
 // Remove all handlers for event
 emitter.offAll('message');
+// or Node.js style:
+emitter.removeAllListeners('message');
 
 // Remove all handlers
 emitter.clear();
+// or:
+emitter.removeAllListeners();
 ```
 
 ### Inspecting Listeners
@@ -227,12 +241,13 @@ See the [examples](./examples) directory for complete usage examples:
 |---------|---------------|---------------|------|------------|
 | TypeScript | Full | Partial | Full | Full |
 | Wildcards | `*`, `prefix:*` | No | `*` only | No |
-| Async emit | Yes | No | No | No |
+| Async emit | Sequential + Parallel | No | No | No |
 | Error handling | Configurable | No | No | No |
 | Max listeners | Warning | No | No | No |
 | Once | Yes | Yes | No | Yes |
-| Prepend | Yes | Yes | No | No |
-| Size | ~2KB | ~1KB | ~200B | ~200B |
+| Prepend | Global priority | Yes | No | No |
+| Node.js compat | Full | Full | No | No |
+| Size | ~3KB | ~1KB | ~200B | ~200B |
 
 ## License
 

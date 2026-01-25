@@ -16,8 +16,8 @@ export interface HandlerExecution {
 }
 
 /**
- * Execute handlers asynchronously and collect results.
- * Waits for all handlers to complete before returning.
+ * Execute handlers asynchronously in sequence (waterfall).
+ * Each handler waits for the previous one to complete.
  *
  * @param handlers - Array of handlers to execute
  * @param onError - Error callback
@@ -49,6 +49,45 @@ export async function executeHandlersAsync(
   }
 
   return results;
+}
+
+/**
+ * Execute handlers asynchronously in parallel.
+ * All handlers start immediately and run concurrently.
+ *
+ * @param handlers - Array of handlers to execute
+ * @param onError - Error callback
+ * @returns Promise resolving to array of results (in original order)
+ *
+ * @example
+ * ```typescript
+ * // With 3 handlers each taking 100ms, this completes in ~100ms (not 300ms)
+ * const results = await executeHandlersParallel(
+ *   [
+ *     { handler: async () => { await delay(100); return 1; }, args: [] },
+ *     { handler: async () => { await delay(100); return 2; }, args: [] },
+ *     { handler: async () => { await delay(100); return 3; }, args: [] },
+ *   ],
+ *   (error) => console.error(error)
+ * );
+ * // results = [1, 2, 3]
+ * ```
+ */
+export async function executeHandlersParallel(
+  handlers: HandlerExecution[],
+  onError: (error: Error) => void
+): Promise<unknown[]> {
+  const promises = handlers.map(async ({ handler, args }) => {
+    try {
+      const result = handler(...args);
+      return await Promise.resolve(result);
+    } catch (error) {
+      onError(error instanceof Error ? error : new Error(String(error)));
+      return undefined;
+    }
+  });
+
+  return Promise.all(promises);
 }
 
 /**

@@ -93,22 +93,39 @@ export function Api() {
           filename="types.d.ts"
         />
 
-        <h3 className="text-xl font-semibold mt-6 mb-3">emitAsync(event, data, options?)</h3>
-        <p className="text-[hsl(var(--muted-foreground))] mb-2">Emit an event asynchronously.</p>
-        <CodeBlock 
-          code={`emitAsync<K extends keyof T>(
-  event: K, 
-  data: T[K], 
-  options?: { mode?: 'parallel' | 'sequential' }
-): Promise<boolean>`}
+        <h3 className="text-xl font-semibold mt-6 mb-3">emitAsync(event, data)</h3>
+        <p className="text-[hsl(var(--muted-foreground))] mb-2">Emit an event and run handlers sequentially (waterfall). Returns array of results.</p>
+        <CodeBlock
+          code={`emitAsync<K extends keyof T>(event: K, data: T[K]): Promise<unknown[]>`}
           language="typescript"
           filename="types.d.ts"
         />
 
-        <h3 className="text-xl font-semibold mt-6 mb-3">Other Methods</h3>
+        <h3 className="text-xl font-semibold mt-6 mb-3">emitParallel(event, data)</h3>
+        <p className="text-[hsl(var(--muted-foreground))] mb-2">Emit an event and run all handlers in parallel. Returns array of results in registration order.</p>
+        <CodeBlock
+          code={`emitParallel<K extends keyof T>(event: K, data: T[K]): Promise<unknown[]>`}
+          language="typescript"
+          filename="types.d.ts"
+        />
+
+        <h3 className="text-xl font-semibold mt-6 mb-3">Subscription Methods</h3>
         <ul className="list-disc list-inside space-y-2 text-[hsl(var(--muted-foreground))]">
-          <li><code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">offAll(event)</code> - Remove all handlers for an event</li>
+          <li><code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">prependListener(event, handler)</code> - Add handler to run before all others</li>
+          <li><code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">prependOnceListener(event, handler)</code> - Add once-handler to run first</li>
+          <li><code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">addListener(event, handler)</code> - Alias for on()</li>
+        </ul>
+
+        <h3 className="text-xl font-semibold mt-6 mb-3">Removal Methods</h3>
+        <ul className="list-disc list-inside space-y-2 text-[hsl(var(--muted-foreground))]">
+          <li><code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">offAll(event?)</code> - Remove all handlers for an event (or all)</li>
           <li><code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">clear()</code> - Remove all handlers</li>
+          <li><code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">removeListener(event, handler)</code> - Alias for off()</li>
+          <li><code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">removeAllListeners(event?)</code> - Alias for offAll()</li>
+        </ul>
+
+        <h3 className="text-xl font-semibold mt-6 mb-3">Inspection Methods</h3>
+        <ul className="list-disc list-inside space-y-2 text-[hsl(var(--muted-foreground))]">
           <li><code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">listenerCount(event)</code> - Get handler count for an event</li>
           <li><code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">listeners(event)</code> - Get all handlers for an event</li>
           <li><code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">eventNames()</code> - Get all registered event names</li>

@@ -38,18 +38,23 @@ emitter.once('app:ready', () => {
 
       <h2 className="text-xl font-semibold mt-8 mb-4">Prepend Handlers</h2>
       <p className="text-[hsl(var(--muted-foreground))] mb-4">
-        Add handlers to the beginning of the handler queue:
+        Add handlers that run before ALL other handlers (including wildcards):
       </p>
 
-      <CodeBlock 
-        code={`// This handler will be called before others
-emitter.prependOn('message', (msg) => {
-  console.log('First handler:', msg);
+      <CodeBlock
+        code={`// This handler will run FIRST, before any other handler
+emitter.prependListener('message', (msg) => {
+  console.log('Runs before everything:', msg);
 });
 
-emitter.prependOnce('message', (msg) => {
+// Also works with once
+emitter.prependOnceListener('message', (msg) => {
   console.log('First, but only once:', msg);
-});`}
+});
+
+// Even runs before wildcards registered earlier
+emitter.on('*', (event, data) => console.log('Wildcard'));  // Runs second
+emitter.prependListener('message', () => console.log('Prepended')); // Runs first`}
         language="typescript"
         filename="prepend.ts"
       />
@@ -59,21 +64,46 @@ emitter.prependOnce('message', (msg) => {
         Multiple ways to remove event handlers:
       </p>
 
-      <CodeBlock 
+      <CodeBlock
         code={`// Method 1: Use the returned unsubscribe function
 const unsub = emitter.on('event', handler);
 unsub();
 
 // Method 2: Use off() with the handler reference
 emitter.off('event', handler);
+// Node.js alias:
+emitter.removeListener('event', handler);
 
 // Method 3: Remove all handlers for an event
 emitter.offAll('event');
+// Node.js alias:
+emitter.removeAllListeners('event');
 
 // Method 4: Clear all handlers from the emitter
-emitter.clear();`}
+emitter.clear();
+// or:
+emitter.removeAllListeners();`}
         language="typescript"
         filename="removing.ts"
+      />
+
+      <h2 className="text-xl font-semibold mt-8 mb-4">Node.js Compatibility</h2>
+      <p className="text-[hsl(var(--muted-foreground))] mb-4">
+        Standard Node.js EventEmitter aliases are available:
+      </p>
+
+      <CodeBlock
+        code={`// These pairs are equivalent:
+emitter.on('event', handler);
+emitter.addListener('event', handler);
+
+emitter.off('event', handler);
+emitter.removeListener('event', handler);
+
+emitter.offAll('event');
+emitter.removeAllListeners('event');`}
+        language="typescript"
+        filename="nodejs-compat.ts"
       />
     </article>
   );

@@ -28,9 +28,27 @@ export function matchesPattern(eventName: string, pattern: string): boolean {
     return true;
   }
 
-  if (pattern.endsWith(':*')) {
-    const prefix = pattern.slice(0, -2);
-    return eventName.startsWith(prefix + ':');
+  // Check for pattern wildcard (prefix:*)
+  // Avoid slice() by checking character at position length-2
+  const len = pattern.length;
+  if (len > 2 && pattern.charCodeAt(len - 1) === 42 && pattern.charCodeAt(len - 2) === 58) {
+    // pattern ends with ':*' (58 = ':', 42 = '*')
+    // Check if eventName starts with prefix + ':'
+    const prefixLen = len - 2;
+    if (eventName.length <= prefixLen) {
+      return false;
+    }
+    // Check prefix match and colon at the right position
+    if (eventName.charCodeAt(prefixLen) !== 58) {
+      return false;
+    }
+    // Compare prefix characters
+    for (let i = 0; i < prefixLen; i++) {
+      if (eventName.charCodeAt(i) !== pattern.charCodeAt(i)) {
+        return false;
+      }
+    }
+    return true;
   }
 
   return eventName === pattern;

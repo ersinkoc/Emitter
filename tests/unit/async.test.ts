@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { executeHandlersAsync, executeHandlersSync } from '../../src/async';
+import { executeHandlersAsync, executeHandlersParallel, executeHandlersSync } from '../../src/async';
 
 describe('async', () => {
   describe('executeHandlersAsync', () => {
@@ -103,6 +103,126 @@ describe('async', () => {
 
       expect(results).toEqual(['result2']);
       expect(handler2).toHaveBeenCalled();
+    });
+  });
+
+  describe('executeHandlersParallel', () => {
+    it('should execute all handlers in parallel', async () => {
+      const startTime = Date.now();
+      const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+      const handler1 = vi.fn(async () => {
+        await delay(50);
+        return 'result1';
+      });
+      const handler2 = vi.fn(async () => {
+        await delay(50);
+        return 'result2';
+      });
+      const onError = vi.fn();
+
+      const results = await executeHandlersParallel(
+        [
+          { handler: handler1, args: [] },
+          { handler: handler2, args: [] },
+        ],
+        onError
+      );
+
+      const elapsed = Date.now() - startTime;
+
+      expect(results).toEqual(['result1', 'result2']);
+      // Should complete in ~50ms, not ~100ms (sequential would be 100ms+)
+      expect(elapsed).toBeLessThan(100);
+    });
+
+    it('should pass arguments to handlers', async () => {
+      const handler = vi.fn((a, b) => a + b);
+      const onError = vi.fn();
+
+      const results = await executeHandlersParallel([{ handler, args: [1, 2] }], onError);
+
+      expect(results).toEqual([3]);
+      expect(handler).toHaveBeenCalledWith(1, 2);
+    });
+
+    it('should handle sync handlers', async () => {
+      const handler = vi.fn(() => 'sync-result');
+      const onError = vi.fn();
+
+      const results = await executeHandlersParallel([{ handler, args: [] }], onError);
+
+      expect(results).toEqual(['sync-result']);
+    });
+
+    it('should call onError for errors and return undefined for that handler', async () => {
+      const error = new Error('Handler error');
+      const handler1 = vi.fn(() => {
+        throw error;
+      });
+      const handler2 = vi.fn(() => 'result2');
+      const onError = vi.fn();
+
+      const results = await executeHandlersParallel(
+        [
+          { handler: handler1, args: [] },
+          { handler: handler2, args: [] },
+        ],
+        onError
+      );
+
+      expect(results).toEqual([undefined, 'result2']);
+      expect(onError).toHaveBeenCalledWith(error);
+    });
+
+    it('should handle async errors', async () => {
+      const error = new Error('Async error');
+      const handler = vi.fn(async () => {
+        throw error;
+      });
+      const onError = vi.fn();
+
+      const results = await executeHandlersParallel([{ handler, args: [] }], onError);
+
+      expect(results).toEqual([undefined]);
+      expect(onError).toHaveBeenCalledWith(error);
+    });
+
+    it('should convert non-Error exceptions to Error', async () => {
+      const handler = vi.fn(() => {
+        throw 'string error';
+      });
+      const onError = vi.fn();
+
+      await executeHandlersParallel([{ handler, args: [] }], onError);
+
+      expect(onError).toHaveBeenCalledWith(expect.any(Error));
+      expect(onError.mock.calls[0]?.[0]?.message).toBe('string error');
+    });
+
+    it('should maintain result order regardless of completion order', async () => {
+      const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+      // handler1 takes longer but should still be first in results
+      const handler1 = vi.fn(async () => {
+        await delay(30);
+        return 'slow';
+      });
+      const handler2 = vi.fn(async () => {
+        await delay(10);
+        return 'fast';
+      });
+      const onError = vi.fn();
+
+      const results = await executeHandlersParallel(
+        [
+          { handler: handler1, args: [] },
+          { handler: handler2, args: [] },
+        ],
+        onError
+      );
+
+      expect(results).toEqual(['slow', 'fast']);
     });
   });
 

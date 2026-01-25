@@ -217,6 +217,31 @@ export interface EmitterInstance<TEvents extends EventMap> {
   off(event: `${string}:*`, handler: PatternHandler): void;
 
   /**
+   * Alias for `on`. Node.js EventEmitter compatibility.
+   * @param event - Event name
+   * @param handler - Handler function
+   * @returns Unsubscribe function
+   */
+  addListener<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): Unsubscribe;
+  addListener(event: '*', handler: WildcardHandler): Unsubscribe;
+  addListener(event: `${string}:*`, handler: PatternHandler): Unsubscribe;
+
+  /**
+   * Alias for `off`. Node.js EventEmitter compatibility.
+   * @param event - Event name
+   * @param handler - Handler to remove
+   */
+  removeListener<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): void;
+  removeListener(event: '*', handler: WildcardHandler): void;
+  removeListener(event: `${string}:*`, handler: PatternHandler): void;
+
+  /**
+   * Alias for `offAll`. Node.js EventEmitter compatibility.
+   * @param event - Optional event name. If omitted, removes all handlers.
+   */
+  removeAllListeners<K extends keyof TEvents>(event?: K): void;
+
+  /**
    * Remove all handlers for an event.
    * @param event - Optional event name. If omitted, removes all handlers.
    */
@@ -237,12 +262,20 @@ export interface EmitterInstance<TEvents extends EventMap> {
   emit<K extends keyof TEvents>(event: K, payload: TEvents[K]): void;
 
   /**
-   * Emit an event and wait for all handlers to complete.
+   * Emit an event and wait for all handlers to complete (sequential).
    * @param event - Event name
    * @param payload - Event payload
    * @returns Promise resolving to array of handler results
    */
   emitAsync<K extends keyof TEvents>(event: K, payload: TEvents[K]): Promise<unknown[]>;
+
+  /**
+   * Emit an event and run all handlers in parallel.
+   * @param event - Event name
+   * @param payload - Event payload
+   * @returns Promise resolving to array of handler results
+   */
+  emitParallel<K extends keyof TEvents>(event: K, payload: TEvents[K]): Promise<unknown[]>;
 
   // === Inspection Methods ===
 

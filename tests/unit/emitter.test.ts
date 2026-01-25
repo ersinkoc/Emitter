@@ -389,6 +389,180 @@ describe('Emitter', () => {
     });
   });
 
+  describe('emitParallel', () => {
+    it('should run all handlers in parallel', async () => {
+      const startTime = Date.now();
+      const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+      emitter.on('message', async () => {
+        await delay(30);
+        return 'result1';
+      });
+      emitter.on('message', async () => {
+        await delay(30);
+        return 'result2';
+      });
+
+      const results = await emitter.emitParallel('message', 'hello');
+      const elapsed = Date.now() - startTime;
+
+      expect(results).toEqual(['result1', 'result2']);
+      // Should complete in ~30ms, not ~60ms (sequential would be 60ms+)
+      expect(elapsed).toBeLessThan(60);
+    });
+
+    it('should return results in registration order', async () => {
+      const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+      // First handler takes longer but should still be first in results
+      emitter.on('message', async () => {
+        await delay(20);
+        return 'slow';
+      });
+      emitter.on('message', async () => {
+        await delay(5);
+        return 'fast';
+      });
+
+      const results = await emitter.emitParallel('message', 'hello');
+
+      expect(results).toEqual(['slow', 'fast']);
+    });
+
+    it('should pass payload to wildcard handlers with event name', async () => {
+      const handler = vi.fn();
+
+      emitter.on('*', handler);
+      await emitter.emitParallel('message', 'hello');
+
+      expect(handler).toHaveBeenCalledWith('message', 'hello');
+    });
+
+    it('should pass payload to pattern handlers with event name', async () => {
+      const handler = vi.fn();
+
+      emitter.on('user:*', handler);
+      await emitter.emitParallel('user:login', { userId: '123', timestamp: Date.now() });
+
+      expect(handler).toHaveBeenCalledWith('user:login', expect.any(Object));
+    });
+
+    it('should handle errors without stopping other handlers', async () => {
+      const handler1 = vi.fn(() => {
+        throw new Error('Handler 1 error');
+      });
+      const handler2 = vi.fn(() => 'result2');
+
+      emitter.on('message', handler1);
+      emitter.on('message', handler2);
+
+      const results = await emitter.emitParallel('message', 'hello');
+
+      expect(results).toEqual([undefined, 'result2']);
+      expect(handler2).toHaveBeenCalled();
+    });
+  });
+
+  describe('addListener (alias for on)', () => {
+    it('should subscribe to events', () => {
+      const handler = vi.fn();
+
+      emitter.addListener('message', handler);
+      emitter.emit('message', 'hello');
+
+      expect(handler).toHaveBeenCalledWith('hello');
+    });
+
+    it('should return unsubscribe function', () => {
+      const handler = vi.fn();
+
+      const unsubscribe = emitter.addListener('message', handler);
+      unsubscribe();
+      emitter.emit('message', 'hello');
+
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('should work with wildcard', () => {
+      const handler = vi.fn();
+
+      emitter.addListener('*', handler);
+      emitter.emit('message', 'hello');
+
+      expect(handler).toHaveBeenCalledWith('message', 'hello');
+    });
+
+    it('should work with pattern', () => {
+      const handler = vi.fn();
+
+      emitter.addListener('user:*', handler);
+      emitter.emit('user:login', { userId: '123', timestamp: Date.now() });
+
+      expect(handler).toHaveBeenCalledWith('user:login', expect.any(Object));
+    });
+  });
+
+  describe('removeListener (alias for off)', () => {
+    it('should remove handler', () => {
+      const handler = vi.fn();
+
+      emitter.on('message', handler);
+      emitter.removeListener('message', handler);
+      emitter.emit('message', 'hello');
+
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('should remove wildcard handler', () => {
+      const handler = vi.fn();
+
+      emitter.on('*', handler);
+      emitter.removeListener('*', handler);
+      emitter.emit('message', 'hello');
+
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('should remove pattern handler', () => {
+      const handler = vi.fn();
+
+      emitter.on('user:*', handler);
+      emitter.removeListener('user:*', handler);
+      emitter.emit('user:login', { userId: '123', timestamp: Date.now() });
+
+      expect(handler).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('removeAllListeners (alias for offAll)', () => {
+    it('should remove all handlers for event', () => {
+      const handler1 = vi.fn();
+      const handler2 = vi.fn();
+
+      emitter.on('message', handler1);
+      emitter.on('message', handler2);
+      emitter.removeAllListeners('message');
+      emitter.emit('message', 'hello');
+
+      expect(handler1).not.toHaveBeenCalled();
+      expect(handler2).not.toHaveBeenCalled();
+    });
+
+    it('should remove all handlers when no event specified', () => {
+      const handler1 = vi.fn();
+      const handler2 = vi.fn();
+
+      emitter.on('message', handler1);
+      emitter.on('error', handler2);
+      emitter.removeAllListeners();
+      emitter.emit('message', 'hello');
+      emitter.emit('error', new Error('test'));
+
+      expect(handler1).not.toHaveBeenCalled();
+      expect(handler2).not.toHaveBeenCalled();
+    });
+  });
+
   describe('error handling', () => {
     it('should emit errors to error event by default', () => {
       const errorHandler = vi.fn();

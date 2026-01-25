@@ -200,7 +200,9 @@ describe('HandlerStore', () => {
       const result = store.getMatching('message');
 
       expect(result).toHaveLength(1);
-      expect(result[0]).toEqual({ handler, isWildcard: false });
+      expect(result[0].handler).toBe(handler);
+      expect(result[0].isWildcard).toBe(false);
+      expect(result[0]).toHaveProperty('priority');
     });
 
     it('should include wildcard handlers', () => {
@@ -214,8 +216,10 @@ describe('HandlerStore', () => {
       const result = store.getMatching('message');
 
       expect(result).toHaveLength(2);
-      expect(result[0]).toEqual({ handler: regularHandler, isWildcard: false });
-      expect(result[1]).toEqual({ handler: wildcardHandler, isWildcard: true });
+      expect(result[0].handler).toBe(regularHandler);
+      expect(result[0].isWildcard).toBe(false);
+      expect(result[1].handler).toBe(wildcardHandler);
+      expect(result[1].isWildcard).toBe(true);
     });
 
     it('should include matching pattern handlers', () => {
@@ -229,12 +233,11 @@ describe('HandlerStore', () => {
       const result = store.getMatching('user:login');
 
       expect(result).toHaveLength(2);
-      expect(result[0]).toEqual({ handler: regularHandler, isWildcard: false });
-      expect(result[1]).toEqual({
-        handler: patternHandler,
-        isWildcard: false,
-        pattern: 'user:*',
-      });
+      expect(result[0].handler).toBe(regularHandler);
+      expect(result[0].isWildcard).toBe(false);
+      expect(result[1].handler).toBe(patternHandler);
+      expect(result[1].isWildcard).toBe(false);
+      expect(result[1].pattern).toBe('user:*');
     });
 
     it('should not include non-matching pattern handlers', () => {
@@ -248,7 +251,8 @@ describe('HandlerStore', () => {
       const result = store.getMatching('message');
 
       expect(result).toHaveLength(1);
-      expect(result[0]).toEqual({ handler, isWildcard: false });
+      expect(result[0].handler).toBe(handler);
+      expect(result[0].isWildcard).toBe(false);
     });
 
     it('should return all matching handlers in order', () => {
@@ -267,6 +271,25 @@ describe('HandlerStore', () => {
 
       expect(result).toHaveLength(4);
       expect(result.map((r) => r.handler)).toEqual([h1, h2, h3, h4]);
+    });
+
+    it('should respect prepend priority across handler types', () => {
+      const store = new HandlerStore();
+      const h1 = vi.fn(); // regular - priority 1
+      const h2 = vi.fn(); // wildcard - priority 2
+      const h3 = vi.fn(); // prepended wildcard - priority -1 (should be first)
+
+      store.add('user:login', h1);
+      store.add('*', h2);
+      store.add('*', h3, true); // prepend - should run first
+
+      const result = store.getMatching('user:login');
+
+      expect(result).toHaveLength(3);
+      // h3 (prepended) should be first
+      expect(result[0].handler).toBe(h3);
+      expect(result[1].handler).toBe(h1);
+      expect(result[2].handler).toBe(h2);
     });
   });
 

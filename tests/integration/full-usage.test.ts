@@ -9,6 +9,7 @@ describe('Full Usage Integration Tests', () => {
       const events: string[] = [];
 
       // Subscribe to various events
+      // Note: Handlers are executed in registration order (by priority)
       emitter.on('user:login', (payload) => {
         events.push(`login:${payload.userId}`);
       });
@@ -29,13 +30,17 @@ describe('Full Usage Integration Tests', () => {
       emitter.emit('user:login', { userId: 'user1', timestamp: Date.now() });
       emitter.emit('user:logout', { userId: 'user1' });
 
+      // Handlers run in registration order:
+      // - user:login handler (registered first)
+      // - user:* pattern handler (registered third)
+      // - * wildcard handler (registered fourth)
       expect(events).toEqual([
         'login:user1',
-        'wildcard:user:login',
         'pattern:user:login',
+        'wildcard:user:login',
         'logout:user1',
-        'wildcard:user:logout',
         'pattern:user:logout',
+        'wildcard:user:logout',
       ]);
     });
 
