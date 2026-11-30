@@ -161,33 +161,26 @@ describe('HandlerStore', () => {
     });
   });
 
-  describe('once wrapper management', () => {
-    it('should add and get once wrappers', () => {
+  describe('once wrapper matching', () => {
+    it('removes a once wrapper by its original handler', () => {
       const store = new HandlerStore();
       const original = vi.fn();
-      const wrapper = vi.fn();
+      const wrapper = Object.assign(vi.fn(), { listener: original });
+      store.add('event', wrapper);
 
-      store.addOnceWrapper(original, wrapper);
-
-      expect(store.getOnceWrapper(original)).toBe(wrapper);
+      expect(store.remove('event', original)).toBe(true);
+      expect(store.count('event')).toBe(0);
     });
 
-    it('should return undefined for non-existing wrapper', () => {
+    it('removes the most recent registration first', () => {
       const store = new HandlerStore();
       const handler = vi.fn();
+      const wrapper = Object.assign(vi.fn(), { listener: handler });
+      store.add('event', handler);
+      store.add('event', wrapper);
 
-      expect(store.getOnceWrapper(handler)).toBeUndefined();
-    });
-
-    it('should remove once wrappers', () => {
-      const store = new HandlerStore();
-      const original = vi.fn();
-      const wrapper = vi.fn();
-
-      store.addOnceWrapper(original, wrapper);
-      store.removeOnceWrapper(original);
-
-      expect(store.getOnceWrapper(original)).toBeUndefined();
+      store.remove('event', handler);
+      expect(store.get('event')).toEqual([handler]);
     });
   });
 

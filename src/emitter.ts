@@ -3,7 +3,7 @@
  * @packageDocumentation
  */
 
-import { HandlerStore } from './handlers';
+import { HandlerStore, type OnceWrapper } from './handlers';
 import { handleError, EmitErrorMarker } from './errors';
 import { createDebugLogger, DebugMessages, defaultLogger } from './debug';
 import { executeHandlersAsync, executeHandlersParallel, executeHandlersSync } from './async';
@@ -170,21 +170,18 @@ export class Emitter<TEvents extends EventMap = EventMap> implements EmitterInst
     this.validateEvent(event);
     this.validateHandler(handler);
 
-    const wrapper: AnyFunction = (...args: unknown[]) => {
+    const wrapper: OnceWrapper = (...args: unknown[]) => {
       this.store.remove(event, wrapper);
-      this.store.removeOnceWrapper(handler);
       return handler(...args);
     };
+    wrapper.listener = handler;
 
-    this.store.addOnceWrapper(handler, wrapper);
     this.store.add(event, wrapper);
     this.checkMaxListeners(event);
     this.debugLogger.log(DebugMessages.subscribe(event));
 
     return () => {
-      const actualWrapper = this.store.getOnceWrapper(handler) ?? handler;
-      this.store.remove(event, actualWrapper);
-      this.store.removeOnceWrapper(handler);
+      this.store.remove(event, wrapper);
     };
   }
 
@@ -235,21 +232,18 @@ export class Emitter<TEvents extends EventMap = EventMap> implements EmitterInst
     this.validateEvent(event as string);
     this.validateHandler(handler);
 
-    const wrapper: AnyFunction = (...args: unknown[]) => {
+    const wrapper: OnceWrapper = (...args: unknown[]) => {
       this.store.remove(event as string, wrapper);
-      this.store.removeOnceWrapper(handler as AnyFunction);
       return (handler as AnyFunction)(...args);
     };
+    wrapper.listener = handler as AnyFunction;
 
-    this.store.addOnceWrapper(handler as AnyFunction, wrapper);
     this.store.add(event as string, wrapper, true);
     this.checkMaxListeners(event as string);
     this.debugLogger.log(DebugMessages.subscribe(event as string));
 
     return () => {
-      const actualWrapper = this.store.getOnceWrapper(handler as AnyFunction) ?? handler;
-      this.store.remove(event as string, actualWrapper as AnyFunction);
-      this.store.removeOnceWrapper(handler as AnyFunction);
+      this.store.remove(event as string, wrapper);
     };
   }
 
@@ -275,13 +269,8 @@ export class Emitter<TEvents extends EventMap = EventMap> implements EmitterInst
   off(event: `${string}:*`, handler: PatternHandler): void;
   off(event: string, handler: AnyFunction): void {
     // Check for once wrapper first
-    const wrapper = this.store.getOnceWrapper(handler);
-    if (wrapper) {
-      this.store.remove(event, wrapper);
-      this.store.removeOnceWrapper(handler);
-    } else {
-      this.store.remove(event, handler);
-    }
+    // Removes the most recent registration of `handler`, including `once` wrappers.
+    this.store.remove(event, handler);
     this.debugLogger.log(DebugMessages.unsubscribe(event));
   }
 
@@ -485,7 +474,9 @@ export class Emitter<TEvents extends EventMap = EventMap> implements EmitterInst
    * ```
    */
   listeners<K extends keyof TEvents>(event: K): Handler<TEvents[K]>[] {
-    return this.store.get(event as string) as Handler<TEvents[K]>[];
+    return this.store
+      .get(event as string)
+      .map((handler) => (handler as OnceWrapper).listener ?? handler) as Handler<TEvents[K]>[];
   }
 
   /**
@@ -640,15 +631,19 @@ export class Emitter<TEvents extends EventMap = EventMap> implements EmitterInst
       });
     } catch (e) {
       if (e instanceof EmitErrorMarker) {
-        // Emit to 'error' event, but avoid infinite loop
-        if (eventName !== 'error') {
-          const errorHandlers = this.store.get('error');
-          if (errorHandlers.length > 0) {
-            executeHandlersSync(
-              errorHandlers.map((h) => ({ handler: h, args: [e.originalError] })),
-              () => {} // Ignore errors in error handlers
-            );
-          }
+        // Emit to 'error' listeners (never re-entering 'error' itself). Without a
+        // listener, log the error instead of dropping it silently.
+        const report = (unhandled: Error, detail: string): void => {
+          (this.options.logger ?? defaultLogger).error(detail, unhandled);
+        };
+        const errorHandlers = eventName === 'error' ? [] : this.store.get('error');
+        if (errorHandlers.length > 0) {
+          executeHandlersSync(
+            errorHandlers.map((h) => ({ handler: h, args: [e.originalError] })),
+            (handlerError) => report(handlerError, `Error in 'error' handler while handling '${eventName}':`)
+          );
+        } else {
+          report(e.originalError, `Unhandled error in '${eventName}' handler:`);
         }
       } else if (e instanceof Error) {
         throw e;

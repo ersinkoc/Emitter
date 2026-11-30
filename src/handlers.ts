@@ -40,6 +40,26 @@ interface StoredHandler {
  * store.add('user:*', patternHandler);
  * ```
  */
+/**
+ * A `once` wrapper keeps a reference to the handler it wraps, so the original
+ * handler can be removed with `off()` (same approach as Node's EventEmitter).
+ */
+export type OnceWrapper = AnyFunction & { listener?: AnyFunction };
+
+/**
+ * Index of the most recently added entry for `handler`, matching either the
+ * handler itself or a `once` wrapper around it.
+ */
+function findLastMatch(stored: StoredHandler[], handler: AnyFunction): number {
+  for (let i = stored.length - 1; i >= 0; i--) {
+    const candidate = stored[i]?.handler as OnceWrapper | undefined;
+    if (candidate === handler || candidate?.listener === handler) {
+      return i;
+    }
+  }
+  return -1;
+}
+
 export class HandlerStore {
   /** Regular event handlers (event -> handlers with priority) */
   private handlers = new Map<string, StoredHandler[]>();
@@ -51,7 +71,6 @@ export class HandlerStore {
   private patternHandlers = new Map<string, StoredHandler[]>();
 
   /** Maps original handlers to their once wrappers */
-  private onceWrappers = new WeakMap<AnyFunction, AnyFunction>();
 
   /** Global priority counter for ordering */
   private priorityCounter = 0;
@@ -99,35 +118,6 @@ export class HandlerStore {
   }
 
   /**
-   * Add a once wrapper mapping.
-   *
-   * @param original - Original handler
-   * @param wrapper - Wrapped handler
-   */
-  addOnceWrapper(original: AnyFunction, wrapper: AnyFunction): void {
-    this.onceWrappers.set(original, wrapper);
-  }
-
-  /**
-   * Get the once wrapper for a handler.
-   *
-   * @param original - Original handler
-   * @returns The wrapper or undefined
-   */
-  getOnceWrapper(original: AnyFunction): AnyFunction | undefined {
-    return this.onceWrappers.get(original);
-  }
-
-  /**
-   * Remove once wrapper mapping.
-   *
-   * @param original - Original handler
-   */
-  removeOnceWrapper(original: AnyFunction): void {
-    this.onceWrappers.delete(original);
-  }
-
-  /**
    * Remove a handler from the store.
    *
    * @param event - Event name or pattern
@@ -136,7 +126,7 @@ export class HandlerStore {
    */
   remove(event: string, handler: AnyFunction): boolean {
     if (isWildcard(event)) {
-      const index = this.wildcardHandlers.findIndex((s) => s.handler === handler);
+      const index = findLastMatch(this.wildcardHandlers, handler);
       if (index !== -1) {
         this.wildcardHandlers.splice(index, 1);
         return true;
@@ -149,7 +139,7 @@ export class HandlerStore {
       if (prefix) {
         const handlers = this.patternHandlers.get(prefix);
         if (handlers) {
-          const index = handlers.findIndex((s) => s.handler === handler);
+          const index = findLastMatch(handlers, handler);
           if (index !== -1) {
             handlers.splice(index, 1);
             if (handlers.length === 0) {
@@ -165,7 +155,7 @@ export class HandlerStore {
     // Regular event
     const handlers = this.handlers.get(event);
     if (handlers) {
-      const index = handlers.findIndex((s) => s.handler === handler);
+      const index = findLastMatch(handlers, handler);
       if (index !== -1) {
         handlers.splice(index, 1);
         if (handlers.length === 0) {
