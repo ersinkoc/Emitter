@@ -166,7 +166,7 @@ export interface EmitterOptions {
  *
  * @typeParam TEvents - The event map type
  */
-export interface EmitterInstance<TEvents extends EventMap> {
+export interface EmitterInstance<TEvents extends object> {
   // === Subscription Methods ===
 
   /**
@@ -283,7 +283,7 @@ export interface EmitterInstance<TEvents extends EventMap> {
    * Get the number of listeners for an event.
    * @param event - Event name
    */
-  listenerCount<K extends keyof TEvents>(event: K): number;
+  listenerCount<K extends keyof TEvents>(event: K | '*' | `${string}:*`): number;
 
   /**
    * Get all listeners for an event.
@@ -300,7 +300,7 @@ export interface EmitterInstance<TEvents extends EventMap> {
    * Check if an event has any listeners.
    * @param event - Event name
    */
-  hasListeners<K extends keyof TEvents>(event: K): boolean;
+  hasListeners<K extends keyof TEvents>(event: K | '*' | `${string}:*`): boolean;
 
   // === Configuration Methods ===
 

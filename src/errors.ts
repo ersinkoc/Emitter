@@ -14,9 +14,9 @@ export interface ErrorContext {
   /** Name of the event that caused the error */
   eventName: string;
   /** Custom error handler function */
-  customHandler: ((error: Error, eventName: string) => void) | undefined;
+  customHandler?: ((error: Error, eventName: string) => void) | undefined;
   /** Logger for error output */
-  logger: EmitterLogger | undefined;
+  logger?: EmitterLogger | undefined;
 }
 
 /**

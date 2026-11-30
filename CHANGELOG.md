@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-11-30
+
+### Fixed
+- `off(event, handler)` could leave a handler subscribed when the same function was also registered with `once()` for another event, and `once()` unsubscribe functions could remove the wrong registration. Once wrappers now reference their handler directly (as in Node's EventEmitter), so each registration is removed precisely.
+- Errors thrown by handlers were silently discarded with the default `errorHandling: 'emit'` when no `'error'` listener existed, and errors thrown by `'error'` listeners were always discarded. Both are now logged through the configured logger (default: `console.error`).
+- Event maps declared as plain `interface`s were rejected by the `EventMap` constraint; any object type is now accepted.
+- CommonJS and ESM type declarations are verified against the packed package.
+
+### Changed
+- `listeners()` returns the original handlers for `once()` registrations.
+- `listenerCount()` and `hasListeners()` accept `'*'` and `'prefix:*'` patterns in their types.
+- Tests are type-checked and linted; `prepublishOnly` runs lint, type checks, coverage, build and an installed-package check.
+
 ## [1.1.0] - 2026-01-25
 
 ### Added

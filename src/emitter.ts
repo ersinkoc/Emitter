@@ -64,7 +64,7 @@ interface ResolvedOptions {
  * }
  * ```
  */
-export class Emitter<TEvents extends EventMap = EventMap> implements EmitterInstance<TEvents> {
+export class Emitter<TEvents extends object = EventMap> implements EmitterInstance<TEvents> {
   /** Handler storage */
   private store: HandlerStore;
 
@@ -458,7 +458,7 @@ export class Emitter<TEvents extends EventMap = EventMap> implements EmitterInst
    * emitter.listenerCount('message'); // 2
    * ```
    */
-  listenerCount<K extends keyof TEvents>(event: K): number {
+  listenerCount<K extends keyof TEvents>(event: K | '*' | `${string}:*`): number {
     return this.store.count(event as string);
   }
 
@@ -508,7 +508,7 @@ export class Emitter<TEvents extends EventMap = EventMap> implements EmitterInst
    * emitter.hasListeners('message'); // true
    * ```
    */
-  hasListeners<K extends keyof TEvents>(event: K): boolean {
+  hasListeners<K extends keyof TEvents>(event: K | '*' | `${string}:*`): boolean {
     return this.store.count(event as string) > 0;
   }
 
@@ -686,7 +686,7 @@ export class Emitter<TEvents extends EventMap = EventMap> implements EmitterInst
  * });
  * ```
  */
-export function createEmitter<TEvents extends EventMap = EventMap>(
+export function createEmitter<TEvents extends object = EventMap>(
   options?: EmitterOptions
 ): Emitter<TEvents> {
   return new Emitter<TEvents>(options);
