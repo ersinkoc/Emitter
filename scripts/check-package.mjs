@@ -28,7 +28,7 @@ try {
   if (!archive) throw new Error('npm pack produced no archive');
 
   writeFileSync(join(project, 'package.json'), '{"private":true}');
-  run(npm, ['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', '--no-package-lock', join(project, archive)], project);
+  run(npm, ['install', '--prefer-offline', '--ignore-scripts', '--no-audit', '--no-fund', '--no-package-lock', join(project, archive)], project);
 
   const esm = specifiers.map((s, i) => `import * as m${i} from '${s}';`).join('\n');
   const esmCheck = specifiers.map((s, i) => `if (Object.keys(m${i}).length === 0) throw new Error('${s}: no ESM exports');`).join('\n');
