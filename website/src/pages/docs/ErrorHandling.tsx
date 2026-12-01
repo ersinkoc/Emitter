@@ -69,7 +69,14 @@ const emitter = createEmitter({
         Errors thrown (or rejected) by async handlers go through the same strategy.
         With <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">'throw'</code>, <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">emitAsync()</code> rejects with the first error and
         skips the remaining handlers; <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">emitParallel()</code> rejects with the first error after
-        all handlers have started. With <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">'emit'</code> and <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">'silent'</code> the promise resolves.
+        all handlers have started. With <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">'emit'</code> and <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">'silent'</code> the promise resolves, and a
+        failed handler's slot in the results array is <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">undefined</code>.
+      </p>
+      <p className="text-[hsl(var(--muted-foreground))] mb-4">
+        The synchronous <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">emit()</code> does not wait for async handlers, so it cannot throw their errors:
+        with <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">'throw'</code>, a rejection from an async handler started by <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">emit()</code> is
+        passed to <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">'error'</code> listeners (or logged with <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">console.error</code> when there are none), as
+        in <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">'emit'</code> mode. Use <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">emitAsync()</code> to have it thrown to you.
       </p>
 
       <CodeBlock 

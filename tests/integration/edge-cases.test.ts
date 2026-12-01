@@ -249,7 +249,7 @@ describe('Edge Cases', () => {
       const returnValues = await emitter.emitAsync('message', 'test');
 
       expect(results).toContain('after error');
-      expect(returnValues).toEqual(['success']);
+      expect(returnValues).toEqual([undefined, 'success']);
     });
   });
 

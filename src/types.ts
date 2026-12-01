@@ -175,9 +175,9 @@ export interface EmitterInstance<TEvents extends object> {
    * @param handler - Handler function
    * @returns Unsubscribe function
    */
-  on<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): Unsubscribe;
   on(event: '*', handler: WildcardHandler): Unsubscribe;
   on(event: `${string}:*`, handler: PatternHandler): Unsubscribe;
+  on<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): Unsubscribe;
 
   /**
    * Subscribe to an event once (auto-unsubscribe after first emit).
@@ -185,9 +185,9 @@ export interface EmitterInstance<TEvents extends object> {
    * @param handler - Handler function
    * @returns Unsubscribe function
    */
-  once<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): Unsubscribe;
   once(event: '*', handler: WildcardHandler): Unsubscribe;
   once(event: `${string}:*`, handler: PatternHandler): Unsubscribe;
+  once<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): Unsubscribe;
 
   /**
    * Add handler to the beginning of the listener queue.
@@ -195,6 +195,8 @@ export interface EmitterInstance<TEvents extends object> {
    * @param handler - Handler function
    * @returns Unsubscribe function
    */
+  prependListener(event: '*', handler: WildcardHandler): Unsubscribe;
+  prependListener(event: `${string}:*`, handler: PatternHandler): Unsubscribe;
   prependListener<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): Unsubscribe;
 
   /**
@@ -203,6 +205,8 @@ export interface EmitterInstance<TEvents extends object> {
    * @param handler - Handler function
    * @returns Unsubscribe function
    */
+  prependOnceListener(event: '*', handler: WildcardHandler): Unsubscribe;
+  prependOnceListener(event: `${string}:*`, handler: PatternHandler): Unsubscribe;
   prependOnceListener<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): Unsubscribe;
 
   // === Unsubscription Methods ===
@@ -212,9 +216,9 @@ export interface EmitterInstance<TEvents extends object> {
    * @param event - Event name
    * @param handler - Handler to remove
    */
-  off<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): void;
   off(event: '*', handler: WildcardHandler): void;
   off(event: `${string}:*`, handler: PatternHandler): void;
+  off<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): void;
 
   /**
    * Alias for `on`. Node.js EventEmitter compatibility.
@@ -222,18 +226,18 @@ export interface EmitterInstance<TEvents extends object> {
    * @param handler - Handler function
    * @returns Unsubscribe function
    */
-  addListener<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): Unsubscribe;
   addListener(event: '*', handler: WildcardHandler): Unsubscribe;
   addListener(event: `${string}:*`, handler: PatternHandler): Unsubscribe;
+  addListener<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): Unsubscribe;
 
   /**
    * Alias for `off`. Node.js EventEmitter compatibility.
    * @param event - Event name
    * @param handler - Handler to remove
    */
-  removeListener<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): void;
   removeListener(event: '*', handler: WildcardHandler): void;
   removeListener(event: `${string}:*`, handler: PatternHandler): void;
+  removeListener<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): void;
 
   /**
    * Alias for `offAll`. Node.js EventEmitter compatibility.

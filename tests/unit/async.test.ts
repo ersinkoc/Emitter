@@ -57,7 +57,7 @@ describe('async', () => {
 
       const results = await executeHandlersAsync([{ handler, args: [] }], onError);
 
-      expect(results).toEqual([]);
+      expect(results).toEqual([undefined]);
       expect(onError).toHaveBeenCalledWith(error);
     });
 
@@ -70,7 +70,7 @@ describe('async', () => {
 
       const results = await executeHandlersAsync([{ handler, args: [] }], onError);
 
-      expect(results).toEqual([]);
+      expect(results).toEqual([undefined]);
       expect(onError).toHaveBeenCalledWith(error);
     });
 
@@ -101,7 +101,7 @@ describe('async', () => {
         onError
       );
 
-      expect(results).toEqual(['result2']);
+      expect(results).toEqual([undefined, 'result2']);
       expect(handler2).toHaveBeenCalled();
     });
   });

@@ -57,6 +57,7 @@ unsub();
 - `emit(event, payload)` - Sync emit, returns void
 - `emitAsync(event, payload)` - Sequential async emit, returns Promise<unknown[]>
 - `emitParallel(event, payload)` - Concurrent async emit, returns Promise<unknown[]> in registration order
+  (both async emits return one result per handler; `undefined` for a handler that failed)
 
 ### Inspect
 - `listenerCount(event)` - Count listeners (also '*' and 'prefix:*')
@@ -66,7 +67,7 @@ unsub();
 
 ### Config
 - `getMaxListeners()` - Get limit
-- `setMaxListeners(n)` - Set limit (0=disabled)
+- `setMaxListeners(n)` - Set limit (0=disabled); the warning is logged once per event
 - `isDebug()` - Check debug mode
 - `setDebug(bool)` - Toggle debug
 
@@ -74,6 +75,7 @@ unsub();
 ```typescript
 emitter.on('*', (event, payload) => {}); // All events
 emitter.on('user:*', (event, payload) => {}); // Pattern match
+// event: string, payload: unknown - also on emitters without an event map
 ```
 Handlers run in registration order; prependListener()/prependOnceListener() handlers run first.
 
@@ -88,10 +90,15 @@ Handlers run in registration order; prependListener()/prependOnceListener() hand
 }
 ```
 
+Error handling: 'emit' passes handler errors to 'error' listeners (logged if none);
+'throw' re-throws from emit()/emitAsync()/emitParallel(). emit() cannot throw a rejection
+from an async handler, so with 'throw' that error is handled as with 'emit'.
+
 ## Types
 ```typescript
 type EventMap = Record<string, unknown>; // createEmitter<T extends object>: plain interfaces work too
 type Handler<T> = (payload: T) => MaybePromise<unknown>;
 type WildcardHandler = (event: string, payload: unknown) => MaybePromise<unknown>;
+type PatternHandler = (event: string, payload: unknown) => MaybePromise<unknown>;
 type Unsubscribe = () => void;
 ```

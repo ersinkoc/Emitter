@@ -36,7 +36,7 @@ const emitter = createEmitter({
       <h2 className="text-xl font-semibold mt-8 mb-4">Max Listeners Warning</h2>
       <p className="text-[hsl(var(--muted-foreground))] mb-4">
         Spot listener leaks with a warning threshold. Listeners are never rejected; a warning is
-        logged for each listener added beyond the limit:
+        logged once per event name, when its listener count first exceeds the limit:
       </p>
 
       <CodeBlock 
@@ -44,9 +44,10 @@ const emitter = createEmitter({
 
 const emitter = createEmitter({ maxListeners: 5 });
 
-for (let i = 0; i < 6; i++) {
+for (let i = 0; i < 8; i++) {
   emitter.on('event', () => {});
 }
+// Logged once, for the 6th listener:
 // [Emitter] Possible memory leak detected. 6 listeners for "event" event.
 
 emitter.setMaxListeners(0); // disable the warning`}

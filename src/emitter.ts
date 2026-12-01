@@ -74,6 +74,9 @@ export class Emitter<TEvents extends object = EventMap> implements EmitterInstan
   /** Debug logger instance */
   private debugLogger: EmitterLogger;
 
+  /** Event names that already triggered the max-listeners warning */
+  private warnedEvents = new Set<string>();
+
   /**
    * Create a new Emitter instance.
    *
@@ -133,9 +136,9 @@ export class Emitter<TEvents extends object = EventMap> implements EmitterInstan
    * });
    * ```
    */
-  on<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): Unsubscribe;
   on(event: '*', handler: WildcardHandler): Unsubscribe;
   on(event: `${string}:*`, handler: PatternHandler): Unsubscribe;
+  on<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): Unsubscribe;
   on(event: string, handler: AnyFunction): Unsubscribe {
     this.validateEvent(event);
     this.validateHandler(handler);
@@ -163,9 +166,9 @@ export class Emitter<TEvents extends object = EventMap> implements EmitterInstan
    * });
    * ```
    */
-  once<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): Unsubscribe;
   once(event: '*', handler: WildcardHandler): Unsubscribe;
   once(event: `${string}:*`, handler: PatternHandler): Unsubscribe;
+  once<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): Unsubscribe;
   once(event: string, handler: AnyFunction): Unsubscribe {
     this.validateEvent(event);
     this.validateHandler(handler);
@@ -200,15 +203,18 @@ export class Emitter<TEvents extends object = EventMap> implements EmitterInstan
    * // Output: First, Second
    * ```
    */
-  prependListener<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): Unsubscribe {
-    this.validateEvent(event as string);
+  prependListener(event: '*', handler: WildcardHandler): Unsubscribe;
+  prependListener(event: `${string}:*`, handler: PatternHandler): Unsubscribe;
+  prependListener<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): Unsubscribe;
+  prependListener(event: string, handler: AnyFunction): Unsubscribe {
+    this.validateEvent(event);
     this.validateHandler(handler);
 
-    this.store.add(event as string, handler as AnyFunction, true);
-    this.checkMaxListeners(event as string);
-    this.debugLogger.log(DebugMessages.subscribe(event as string));
+    this.store.add(event, handler, true);
+    this.checkMaxListeners(event);
+    this.debugLogger.log(DebugMessages.subscribe(event));
 
-    return () => this.off(event, handler);
+    return () => this.off(event as keyof TEvents, handler as Handler<TEvents[keyof TEvents]>);
   }
 
   /**
@@ -225,25 +231,25 @@ export class Emitter<TEvents extends object = EventMap> implements EmitterInstan
    * });
    * ```
    */
-  prependOnceListener<K extends keyof TEvents>(
-    event: K,
-    handler: Handler<TEvents[K]>
-  ): Unsubscribe {
-    this.validateEvent(event as string);
+  prependOnceListener(event: '*', handler: WildcardHandler): Unsubscribe;
+  prependOnceListener(event: `${string}:*`, handler: PatternHandler): Unsubscribe;
+  prependOnceListener<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): Unsubscribe;
+  prependOnceListener(event: string, handler: AnyFunction): Unsubscribe {
+    this.validateEvent(event);
     this.validateHandler(handler);
 
     const wrapper: OnceWrapper = (...args: unknown[]) => {
-      this.store.remove(event as string, wrapper);
-      return (handler as AnyFunction)(...args);
+      this.store.remove(event, wrapper);
+      return handler(...args);
     };
-    wrapper.listener = handler as AnyFunction;
+    wrapper.listener = handler;
 
-    this.store.add(event as string, wrapper, true);
-    this.checkMaxListeners(event as string);
-    this.debugLogger.log(DebugMessages.subscribe(event as string));
+    this.store.add(event, wrapper, true);
+    this.checkMaxListeners(event);
+    this.debugLogger.log(DebugMessages.subscribe(event));
 
     return () => {
-      this.store.remove(event as string, wrapper);
+      this.store.remove(event, wrapper);
     };
   }
 
@@ -264,9 +270,9 @@ export class Emitter<TEvents extends object = EventMap> implements EmitterInstan
    * emitter.off('message', handler);
    * ```
    */
-  off<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): void;
   off(event: '*', handler: WildcardHandler): void;
   off(event: `${string}:*`, handler: PatternHandler): void;
+  off<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): void;
   off(event: string, handler: AnyFunction): void {
     // Check for once wrapper first
     // Removes the most recent registration of `handler`, including `once` wrappers.
@@ -281,9 +287,9 @@ export class Emitter<TEvents extends object = EventMap> implements EmitterInstan
    * @param handler - Handler function
    * @returns Unsubscribe function
    */
-  addListener<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): Unsubscribe;
   addListener(event: '*', handler: WildcardHandler): Unsubscribe;
   addListener(event: `${string}:*`, handler: PatternHandler): Unsubscribe;
+  addListener<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): Unsubscribe;
   addListener(event: string, handler: AnyFunction): Unsubscribe {
     return this.on(event as keyof TEvents, handler as Handler<TEvents[keyof TEvents]>);
   }
@@ -294,9 +300,9 @@ export class Emitter<TEvents extends object = EventMap> implements EmitterInstan
    * @param event - Event name
    * @param handler - Handler to remove
    */
-  removeListener<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): void;
   removeListener(event: '*', handler: WildcardHandler): void;
   removeListener(event: `${string}:*`, handler: PatternHandler): void;
+  removeListener<K extends keyof TEvents>(event: K, handler: Handler<TEvents[K]>): void;
   removeListener(event: string, handler: AnyFunction): void {
     this.off(event as keyof TEvents, handler as Handler<TEvents[keyof TEvents]>);
   }
@@ -323,6 +329,11 @@ export class Emitter<TEvents extends object = EventMap> implements EmitterInstan
    */
   offAll<K extends keyof TEvents>(event?: K): void {
     this.store.clear(event as string | undefined);
+    if (event === undefined) {
+      this.warnedEvents.clear();
+    } else {
+      this.warnedEvents.delete(event as string);
+    }
     this.debugLogger.log(DebugMessages.clear(event as string | undefined));
   }
 
@@ -337,6 +348,7 @@ export class Emitter<TEvents extends object = EventMap> implements EmitterInstan
    */
   clear(): void {
     this.store.clear();
+    this.warnedEvents.clear();
     this.debugLogger.log(DebugMessages.clear());
   }
 
@@ -366,7 +378,11 @@ export class Emitter<TEvents extends object = EventMap> implements EmitterInstan
       args: isWildcard || pattern ? [event, payload] : [payload],
     }));
 
-    executeHandlersSync(handlersWithArgs, (error) => this.handleEmitError(error, event as string));
+    executeHandlersSync(
+      handlersWithArgs,
+      (error) => this.handleEmitError(error, event as string),
+      (error) => this.handleLateEmitError(error, event as string)
+    );
   }
 
   /**
@@ -609,9 +625,11 @@ export class Emitter<TEvents extends object = EventMap> implements EmitterInstan
    */
   private checkMaxListeners(event: string): void {
     const { maxListeners } = this.options;
-    if (maxListeners > 0) {
+    if (maxListeners > 0 && !this.warnedEvents.has(event)) {
       const count = this.store.count(event);
       if (count > maxListeners) {
+        // Warn once per event name (like Node's EventEmitter), not for every extra listener.
+        this.warnedEvents.add(event);
         const logger = this.options.logger ?? defaultLogger;
         logger.warn(DebugMessages.maxListeners(event, count));
       }
@@ -631,23 +649,50 @@ export class Emitter<TEvents extends object = EventMap> implements EmitterInstan
       });
     } catch (e) {
       if (e instanceof EmitErrorMarker) {
-        // Emit to 'error' listeners (never re-entering 'error' itself). Without a
-        // listener, log the error instead of dropping it silently.
-        const report = (unhandled: Error, detail: string): void => {
-          (this.options.logger ?? defaultLogger).error(detail, unhandled);
-        };
-        const errorHandlers = eventName === 'error' ? [] : this.store.get('error');
-        if (errorHandlers.length > 0) {
-          executeHandlersSync(
-            errorHandlers.map((h) => ({ handler: h, args: [e.originalError] })),
-            (handlerError) => report(handlerError, `Error in 'error' handler while handling '${eventName}':`)
-          );
-        } else {
-          report(e.originalError, `Unhandled error in '${eventName}' handler:`);
-        }
-      } else if (e instanceof Error) {
+        this.dispatchError(e.originalError, eventName);
+      } else {
         throw e;
       }
+    }
+  }
+
+  /**
+   * Handle a rejection from an async handler started by the synchronous `emit()`.
+   *
+   * `emit()` has already returned, so the error cannot be thrown to its caller: with
+   * `errorHandling: 'throw'` it is passed to `'error'` listeners (or logged) as in
+   * `'emit'` mode. This runs inside a promise callback and must never throw, or the
+   * rejection would become an unhandled rejection that terminates Node.
+   */
+  private handleLateEmitError(error: Error, eventName: string): void {
+    try {
+      if (this.options.errorHandling === 'throw' && !this.options.onError) {
+        this.dispatchError(error, eventName);
+      } else {
+        this.handleEmitError(error, eventName);
+      }
+    } catch (fatal) {
+      defaultLogger.error(`Error while handling a rejected '${eventName}' handler:`, fatal);
+    }
+  }
+
+  /**
+   * Pass an error to 'error' listeners (never re-entering 'error' itself). Without a
+   * listener, log the error instead of dropping it silently.
+   */
+  private dispatchError(error: Error, eventName: string): void {
+    const report = (unhandled: Error, detail: string): void => {
+      (this.options.logger ?? defaultLogger).error(detail, unhandled);
+    };
+    const errorHandlers = eventName === 'error' ? [] : this.store.get('error');
+    if (errorHandlers.length > 0) {
+      executeHandlersSync(
+        errorHandlers.map((h) => ({ handler: h, args: [error] })),
+        (handlerError) =>
+          report(handlerError, `Error in 'error' handler while handling '${eventName}':`)
+      );
+    } else {
+      report(error, `Unhandled error in '${eventName}' handler:`);
     }
   }
 }

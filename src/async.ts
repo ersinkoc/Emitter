@@ -21,7 +21,7 @@ export interface HandlerExecution {
  *
  * @param handlers - Array of handlers to execute
  * @param onError - Error callback
- * @returns Promise resolving to array of results
+ * @returns Promise resolving to array of results (`undefined` for a handler that failed)
  *
  * @example
  * ```typescript
@@ -45,6 +45,8 @@ export async function executeHandlersAsync(
       results.push(await Promise.resolve(result));
     } catch (error) {
       onError(error instanceof Error ? error : new Error(String(error)));
+      // Keep the failed handler's slot so results line up with handlers (same as parallel).
+      results.push(undefined);
     }
   }
 
@@ -96,6 +98,8 @@ export async function executeHandlersParallel(
  *
  * @param handlers - Array of handlers to execute
  * @param onError - Error callback
+ * @param onAsyncError - Callback for rejections of async handlers (defaults to `onError`).
+ *   It runs after the caller has returned, so it must not throw.
  *
  * @example
  * ```typescript
@@ -108,7 +112,8 @@ export async function executeHandlersParallel(
  */
 export function executeHandlersSync(
   handlers: HandlerExecution[],
-  onError: (error: Error) => void
+  onError: (error: Error) => void,
+  onAsyncError: (error: Error) => void = onError
 ): void {
   for (const { handler, args } of handlers) {
     try {
@@ -116,7 +121,7 @@ export function executeHandlersSync(
       // If result is a promise, catch errors but don't wait
       if (result && typeof result === 'object' && 'catch' in result) {
         (result as Promise<unknown>).catch((e: unknown) => {
-          onError(e instanceof Error ? e : new Error(String(e)));
+          onAsyncError(e instanceof Error ? e : new Error(String(e)));
         });
       }
     } catch (error) {

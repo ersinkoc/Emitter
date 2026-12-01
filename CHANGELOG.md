@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.1] - 2026-12-01
+
+### Fixed
+- Pattern (`'user:*'`) and wildcard (`'*'`) handlers on an emitter without an event map (`createEmitter()`) are now typed `(eventName: string, payload: unknown)`. Previously a two-parameter handler failed strict type checking (implicit `any`), and a one-parameter handler's argument was typed as the payload although it receives the event name. `prependListener()` and `prependOnceListener()` accept `'*'` and `'prefix:*'` with the same handler type.
+- With `errorHandling: 'throw'`, an async handler that rejected after a synchronous `emit()` caused an unhandled promise rejection, which terminates Node. `emit()` has already returned by then, so the error is now passed to `'error'` listeners, or logged with the configured logger (default `console.error`) when there are none — the same as `'emit'`. An `onError` handler still receives it. Use `emitAsync()`/`emitParallel()` to have async errors thrown to you.
+- The max-listeners warning was logged for every listener added beyond the limit; it is now logged once per event name (as in Node's EventEmitter), and again only after that event's listeners are removed with `offAll()`/`removeAllListeners()`/`clear()`.
+
+### Changed
+- `emitAsync()` now keeps an `undefined` entry for a handler that failed (with `errorHandling: 'emit'` or `'silent'`), like `emitParallel()` already did, so the result at index *i* always belongs to the *i*-th handler. Previously the failed handler's entry was dropped (`['a', 'c']` instead of `['a', undefined, 'c']`). Code that relied on the shorter array needs to filter out `undefined`.
+
 ## [1.2.0] - 2026-11-30
 
 ### Fixed

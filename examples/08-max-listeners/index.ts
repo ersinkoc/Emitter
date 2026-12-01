@@ -20,9 +20,8 @@ console.log('\nAdding 15 listeners...');
 for (let i = 0; i < 15; i++) {
   emitter.on('update', () => {});
 }
-// Warning: Possible memory leak detected. 11 listeners for "update" event.
-// Warning: Possible memory leak detected. 12 listeners for "update" event.
-// ... etc
+// Warned once per event, when the 11th listener is added:
+// [Emitter] Possible memory leak detected. 11 listeners for "update" event.
 
 // Adjust limit based on your needs
 console.log('\n--- Custom max listeners ---');

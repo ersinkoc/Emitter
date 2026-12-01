@@ -102,6 +102,9 @@ emitter.on('user:*', (eventName, payload) => {
 });
 ```
 
+Wildcard and pattern handlers are typed `(eventName: string, payload: unknown)`, with or
+without an event map.
+
 ### Emitting Events
 
 ```typescript
@@ -115,6 +118,9 @@ const results = await emitter.emitAsync('message', 'Hello!');
 // 10 handlers × 100ms = ~100ms total (vs 1000ms with emitAsync)
 const results = await emitter.emitParallel('message', 'Hello!');
 ```
+
+Both async methods return one result per handler, in registration order; a handler that
+failed (with `errorHandling: 'emit'` or `'silent'`) leaves `undefined` in its slot.
 
 ### Removing Handlers
 
@@ -156,7 +162,7 @@ const emitter = createEmitter<MyEvents>({
     console.error(`Error in ${eventName}:`, error);
   },
 
-  // Max listeners before warning (default: 10, 0 = disabled)
+  // Max listeners before warning (default: 10, 0 = disabled); warns once per event
   maxListeners: 10,
 
   // Enable debug logging
@@ -185,6 +191,9 @@ try {
 } catch (error) {
   console.error(error);
 }
+// emit() can't throw a rejection from an async handler (it has already returned);
+// such errors go to 'error' listeners, or are logged, as with 'emit'.
+// Use `await emitter2.emitAsync(...)` to have them thrown.
 
 // Strategy 3: 'silent' - errors ignored
 const emitter3 = createEmitter({ errorHandling: 'silent' });

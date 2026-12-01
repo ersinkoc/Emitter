@@ -37,8 +37,8 @@ emitter.emit('message', 'Hello');
       />
 
       <p className="text-[hsl(var(--muted-foreground))] mb-4">
-        On an emitter without an event map (<code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">createEmitter()</code>), annotate the
-        parameters: <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">(eventName: string, data: unknown) =&gt; ...</code>.
+        This works the same on an emitter without an event map (<code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">createEmitter()</code>):
+        the first parameter is typed as the event name (<code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">string</code>) and the payload as <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">unknown</code>.
       </p>
 
       <h2 className="text-xl font-semibold mt-8 mb-4">Pattern Wildcard (prefix:*)</h2>

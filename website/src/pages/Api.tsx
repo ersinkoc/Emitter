@@ -71,9 +71,9 @@ export function Api() {
         <h3 className="text-xl font-semibold mt-6 mb-3">on(event, handler)</h3>
         <p className="text-[hsl(var(--muted-foreground))] mb-2">Subscribe to an event. Returns an unsubscribe function.</p>
         <CodeBlock 
-          code={`on<K extends keyof T>(event: K, handler: Handler<T[K]>): Unsubscribe
-on(event: '*', handler: WildcardHandler): Unsubscribe
+          code={`on(event: '*', handler: WildcardHandler): Unsubscribe
 on(event: \`\${string}:*\`, handler: PatternHandler): Unsubscribe
+on<K extends keyof T>(event: K, handler: Handler<T[K]>): Unsubscribe
 
 type Handler<T> = (payload: T) => MaybePromise<unknown>
 type WildcardHandler = (eventName: string, payload: unknown) => MaybePromise<unknown>
@@ -99,7 +99,7 @@ type PatternHandler = (eventName: string, payload: unknown) => MaybePromise<unkn
         />
 
         <h3 className="text-xl font-semibold mt-6 mb-3">emit(event, data)</h3>
-        <p className="text-[hsl(var(--muted-foreground))] mb-2">Emit an event synchronously. Async handlers are started but not awaited.</p>
+        <p className="text-[hsl(var(--muted-foreground))] mb-2">Emit an event synchronously. Async handlers are started but not awaited; their rejections go to <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">onError</code>, or to <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">'error'</code> listeners (logged if there are none) even with <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">errorHandling: 'throw'</code>.</p>
         <CodeBlock 
           code={`emit<K extends keyof T>(event: K, data: T[K]): void`}
           language="typescript"
@@ -107,7 +107,7 @@ type PatternHandler = (eventName: string, payload: unknown) => MaybePromise<unkn
         />
 
         <h3 className="text-xl font-semibold mt-6 mb-3">emitAsync(event, data)</h3>
-        <p className="text-[hsl(var(--muted-foreground))] mb-2">Emit an event and run handlers sequentially (waterfall). Returns the handlers' return values.</p>
+        <p className="text-[hsl(var(--muted-foreground))] mb-2">Emit an event and run handlers sequentially (waterfall). Returns the handlers' return values in registration order, with <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">undefined</code> for a handler that failed.</p>
         <CodeBlock
           code={`emitAsync<K extends keyof T>(event: K, data: T[K]): Promise<unknown[]>`}
           language="typescript"
@@ -115,7 +115,7 @@ type PatternHandler = (eventName: string, payload: unknown) => MaybePromise<unkn
         />
 
         <h3 className="text-xl font-semibold mt-6 mb-3">emitParallel(event, data)</h3>
-        <p className="text-[hsl(var(--muted-foreground))] mb-2">Emit an event and run all handlers in parallel. Returns array of results in registration order.</p>
+        <p className="text-[hsl(var(--muted-foreground))] mb-2">Emit an event and run all handlers in parallel. Returns array of results in registration order, with <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">undefined</code> for a handler that failed.</p>
         <CodeBlock
           code={`emitParallel<K extends keyof T>(event: K, data: T[K]): Promise<unknown[]>`}
           language="typescript"
