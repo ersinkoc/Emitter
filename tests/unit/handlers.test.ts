@@ -121,6 +121,32 @@ describe('HandlerStore', () => {
       expect(store.count('*')).toBe(0);
     });
 
+    it('should return false for an unknown handler on a registered event', () => {
+      const store = new HandlerStore();
+      const registered = vi.fn();
+
+      store.add('message', registered);
+
+      expect(store.remove('message', vi.fn())).toBe(false);
+      expect(store.get('message')).toEqual([registered]);
+    });
+
+    it('should return false for a pattern that has no handlers', () => {
+      const store = new HandlerStore();
+
+      expect(store.remove('user:*', vi.fn())).toBe(false);
+    });
+
+    it('should return false for an unknown handler on a registered pattern', () => {
+      const store = new HandlerStore();
+      const registered = vi.fn();
+
+      store.add('user:*', registered);
+
+      expect(store.remove('user:*', vi.fn())).toBe(false);
+      expect(store.count('user:*')).toBe(1);
+    });
+
     it('should return false when wildcard handler not found', () => {
       const store = new HandlerStore();
       const handler = vi.fn();

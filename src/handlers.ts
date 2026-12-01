@@ -103,6 +103,8 @@ export class HandlerStore {
 
     if (isPatternWildcard(event)) {
       const prefix = extractPrefix(event);
+      // isPatternWildcard guarantees a prefix
+      /* v8 ignore else */
       if (prefix) {
         const existing = this.patternHandlers.get(prefix) ?? [];
         existing.push(stored);
@@ -136,6 +138,8 @@ export class HandlerStore {
 
     if (isPatternWildcard(event)) {
       const prefix = extractPrefix(event);
+      // isPatternWildcard guarantees a prefix
+      /* v8 ignore else */
       if (prefix) {
         const handlers = this.patternHandlers.get(prefix);
         if (handlers) {
@@ -252,6 +256,8 @@ export class HandlerStore {
 
     if (isPatternWildcard(event)) {
       const prefix = extractPrefix(event);
+      // isPatternWildcard guarantees a prefix
+      /* v8 ignore else */
       if (prefix) {
         this.patternHandlers.delete(prefix);
       }
