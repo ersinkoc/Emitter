@@ -19,7 +19,7 @@ emitter.on('user:login', ({ userId, timestamp }) => {
 });
 
 // Use wildcards to catch all user events
-emitter.on('user:*', (data, event) => {
+emitter.on('user:*', (event, data) => {
   console.log(\`User event: \${event}\`, data);
 });
 
@@ -40,7 +40,7 @@ export function CodeExample() {
             Quick Start
           </h2>
           <p className="text-[hsl(var(--muted-foreground))]">
-            Create your first event emitter in seconds with our intuitive API.
+            Declare your events once and get typed payloads everywhere.
           </p>
         </div>
 

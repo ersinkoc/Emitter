@@ -7,12 +7,23 @@ export function Wildcards() {
       
       <h2 className="text-xl font-semibold mt-8 mb-4">Global Wildcard (*)</h2>
       <p className="text-[hsl(var(--muted-foreground))] mb-4">
-        Subscribe to all events with the <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">*</code> wildcard:
+        Subscribe to all events with the <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">*</code> wildcard.
+        Wildcard and pattern handlers receive the event name first, then the payload:
       </p>
       
       <CodeBlock 
-        code={`// Listen to ALL events
-emitter.on('*', (data, eventName) => {
+        code={`import { createEmitter } from '@oxog/emitter';
+
+type Events = {
+  'user:login': { userId: string };
+  'user:logout': { userId: string };
+  'message': string;
+};
+
+const emitter = createEmitter<Events>();
+
+// Listen to ALL events
+emitter.on('*', (eventName, data) => {
   console.log(\`Event "\${eventName}" fired with:\`, data);
 });
 
@@ -25,14 +36,29 @@ emitter.emit('message', 'Hello');
         filename="wildcard.ts"
       />
 
+      <p className="text-[hsl(var(--muted-foreground))] mb-4">
+        On an emitter without an event map (<code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">createEmitter()</code>), annotate the
+        parameters: <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">(eventName: string, data: unknown) =&gt; ...</code>.
+      </p>
+
       <h2 className="text-xl font-semibold mt-8 mb-4">Pattern Wildcard (prefix:*)</h2>
       <p className="text-[hsl(var(--muted-foreground))] mb-4">
         Subscribe to events matching a prefix pattern:
       </p>
 
       <CodeBlock 
-        code={`// Listen to all events starting with "user:"
-emitter.on('user:*', (data, eventName) => {
+        code={`import { createEmitter } from '@oxog/emitter';
+
+type Events = {
+  'user:login': { userId: string };
+  'user:logout': { userId: string };
+  'message': string;
+};
+
+const emitter = createEmitter<Events>();
+
+// Listen to all events starting with "user:"
+emitter.on('user:*', (eventName, data) => {
   console.log(\`User event "\${eventName}":\`, data);
 });
 
@@ -53,9 +79,8 @@ emitter.emit('message', 'Hello');
         When an event is emitted, handlers are called in this order:
       </p>
       <ol className="list-decimal list-inside space-y-2 text-[hsl(var(--muted-foreground))]">
-        <li>Specific event handlers (in registration order)</li>
-        <li>Pattern wildcard handlers (prefix:*)</li>
-        <li>Global wildcard handlers (*)</li>
+        <li>Handlers added with <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">prependListener()</code> / <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">prependOnceListener()</code> (most recently prepended first)</li>
+        <li>All other matching handlers (specific, <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">prefix:*</code> and <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">*</code>) in the order they were registered</li>
       </ol>
     </article>
   );

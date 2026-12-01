@@ -7,47 +7,57 @@ export function ErrorHandling() {
       
       <h2 className="text-xl font-semibold mt-8 mb-4">Error Strategies</h2>
       <p className="text-[hsl(var(--muted-foreground))] mb-4">
-        Configure how errors in handlers are handled:
+        Set <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">errorHandling</code> to choose what happens when a handler throws.
+        To listen for <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">'error'</code> on a typed emitter, include it in your event map:
       </p>
       
       <CodeBlock 
         code={`import { createEmitter } from '@oxog/emitter';
 
-// Strategy 1: 'emit' (default) - emit errors as 'error' events
-const emitter1 = createEmitter({ onError: 'emit' });
+type Events = {
+  'save': { id: number };
+  'error': Error;
+};
+
+// Strategy 1: 'emit' (default) - pass errors to 'error' listeners.
+// Without an 'error' listener the error is logged with console.error.
+const emitter1 = createEmitter<Events>({ errorHandling: 'emit' });
 
 emitter1.on('error', (error) => {
-  console.error('Handler error:', error);
+  console.error('Handler error:', error.message);
 });
 
-// Strategy 2: 'throw' - re-throw errors immediately
-const emitter2 = createEmitter({ onError: 'throw' });
+// Strategy 2: 'throw' - re-throw from emit()
+const emitter2 = createEmitter<Events>({ errorHandling: 'throw' });
+emitter2.on('save', () => {
+  throw new Error('Save failed');
+});
 
 try {
-  emitter2.emit('event', data);
+  emitter2.emit('save', { id: 1 });
 } catch (error) {
-  console.error('Caught:', error);
+  console.error('Caught:', error); // Caught: Error: Save failed
 }
 
-// Strategy 3: 'silent' - ignore errors silently
-const emitter3 = createEmitter({ onError: 'silent' });`}
+// Strategy 3: 'silent' - ignore errors
+const emitter3 = createEmitter<Events>({ errorHandling: 'silent' });`}
         language="typescript"
         filename="strategies.ts"
       />
 
       <h2 className="text-xl font-semibold mt-8 mb-4">Custom Error Handler</h2>
       <p className="text-[hsl(var(--muted-foreground))] mb-4">
-        Provide a custom function to handle errors:
+        Provide an <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">onError</code> function to handle errors yourself. When it is set,
+        it is used instead of the <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">errorHandling</code> strategy:
       </p>
 
       <CodeBlock 
-        code={`const emitter = createEmitter({
-  onError: (error, event, handler) => {
-    // Log to your error tracking service
-    errorTracker.capture(error, {
-      event,
-      handlerName: handler.name,
-    });
+        code={`import { createEmitter } from '@oxog/emitter';
+
+const emitter = createEmitter({
+  onError: (error, eventName) => {
+    // Forward to your error tracking service
+    console.error(\`Handler for "\${eventName}" failed:\`, error.message);
   },
 });`}
         language="typescript"
@@ -56,20 +66,25 @@ const emitter3 = createEmitter({ onError: 'silent' });`}
 
       <h2 className="text-xl font-semibold mt-8 mb-4">Async Error Handling</h2>
       <p className="text-[hsl(var(--muted-foreground))] mb-4">
-        Errors in async handlers are collected and thrown as AggregateError:
+        Errors thrown (or rejected) by async handlers go through the same strategy.
+        With <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">'throw'</code>, <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">emitAsync()</code> rejects with the first error and
+        skips the remaining handlers; <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">emitParallel()</code> rejects with the first error after
+        all handlers have started. With <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">'emit'</code> and <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">'silent'</code> the promise resolves.
       </p>
 
       <CodeBlock 
-        code={`emitter.on('save', async () => {
+        code={`import { createEmitter } from '@oxog/emitter';
+
+const emitter = createEmitter<{ save: { id: number } }>({ errorHandling: 'throw' });
+
+emitter.on('save', async () => {
   throw new Error('Save failed');
 });
 
 try {
-  await emitter.emitAsync('save', data);
+  await emitter.emitAsync('save', { id: 1 });
 } catch (error) {
-  if (error instanceof AggregateError) {
-    console.log('Multiple errors:', error.errors);
-  }
+  console.log((error as Error).message); // Save failed
 }`}
         language="typescript"
         filename="async-errors.ts"

@@ -103,19 +103,22 @@ type ApiEvents = {
 const emitter = createEmitter<ApiEvents>();
 
 // Log all API events
-emitter.on('api:*', (data, event) => {
+emitter.on('api:*', (event, data) => {
   console.log(\`[API] \${event}:\`, data);
 });
 
 // Log all cache events
-emitter.on('cache:*', (data, event) => {
+emitter.on('cache:*', (event, data) => {
   console.log(\`[Cache] \${event}:\`, data);
 });
 
 // Log absolutely everything
-emitter.on('*', (data, event) => {
+emitter.on('*', (event, data) => {
   analytics.track(event, data);
-});`}
+});
+
+emitter.emit('cache:miss', { key: 'user:1' });
+// [Cache] cache:miss: { key: 'user:1' }`}
           language="typescript"
           filename="logger.ts"
         />
@@ -148,10 +151,10 @@ pipeline.on('data:process', async ({ id, payload }) => {
 });
 
 // Process data sequentially through all handlers
-await pipeline.emitAsync('data:process', { 
-  id: '1', 
-  payload: rawData 
-}, { mode: 'sequential' });`}
+await pipeline.emitAsync('data:process', {
+  id: '1',
+  payload: rawData,
+});`}
           language="typescript"
           filename="pipeline.ts"
         />

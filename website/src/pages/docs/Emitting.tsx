@@ -14,9 +14,10 @@ export function Emitting() {
         code={`// Emit with typed payload
 emitter.emit('user:login', { userId: '123', email: 'user@example.com' });
 
-// Emit returns true if there were handlers
-const hadListeners = emitter.emit('message', 'Hello!');
-console.log(hadListeners); // true or false`}
+// emit() returns nothing; check for listeners first if you need to know
+if (emitter.hasListeners('message')) {
+  emitter.emit('message', 'Hello!');
+}`}
         language="typescript"
         filename="emit.ts"
       />
@@ -62,7 +63,7 @@ emitter.on('notify', async (data) => {
   return 'sms';
 });
 
-// 10 handlers × 100ms = ~100ms total (vs 1000ms with emitAsync)
+// Handlers run concurrently, so total time is roughly that of the slowest one
 const results = await emitter.emitParallel('notify', { userId: '123' });
 // results = ['email', 'sms'] - maintains registration order`}
         language="typescript"

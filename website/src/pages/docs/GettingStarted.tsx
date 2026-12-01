@@ -50,9 +50,9 @@ emitter.emit('user:login', { userId: '123', email: 'user@example.com' });`}
       <ul className="list-disc list-inside space-y-2 text-[hsl(var(--muted-foreground))]">
         <li><strong className="text-[hsl(var(--foreground))]">Type-Safe:</strong> Full TypeScript support with inferred event types</li>
         <li><strong className="text-[hsl(var(--foreground))]">Wildcards:</strong> Subscribe to multiple events with <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">*</code> and <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">prefix:*</code></li>
-        <li><strong className="text-[hsl(var(--foreground))]">Async Support:</strong> Use <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">emitAsync()</code> for async handlers</li>
+        <li><strong className="text-[hsl(var(--foreground))]">Async Support:</strong> Use <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">emitAsync()</code> (sequential) or <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">emitParallel()</code> (concurrent) for async handlers</li>
         <li><strong className="text-[hsl(var(--foreground))]">Error Handling:</strong> Three strategies - emit, throw, or silent</li>
-        <li><strong className="text-[hsl(var(--foreground))]">Zero Dependencies:</strong> Lightweight and fast</li>
+        <li><strong className="text-[hsl(var(--foreground))]">Zero Dependencies:</strong> No runtime dependencies</li>
       </ul>
     </article>
   );

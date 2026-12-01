@@ -27,7 +27,7 @@ export function Hero() {
           <p className="mb-10 max-w-2xl text-base text-[hsl(var(--muted-foreground))] md:text-lg">
             Type-safe events, wildcard subscriptions, and async emit.
             <br className="hidden sm:block" />
-            The only event emitter you&apos;ll ever need for building reactive TypeScript apps.
+            Configurable error handling, Node.js-style aliases, and no runtime dependencies.
           </p>
 
           {/* CTA Buttons */}

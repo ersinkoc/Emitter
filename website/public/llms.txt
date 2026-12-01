@@ -27,7 +27,7 @@ emitter.emit('message', 'Hello!');
 emitter.emit('user:login', { userId: '123' });
 
 // Unsubscribe
-const unsub = emitter.on('message', handler);
+const unsub = emitter.on('message', (msg) => console.log(msg));
 unsub();
 ```
 
@@ -44,18 +44,22 @@ unsub();
 - `once(event, handler)` - Subscribe once
 - `prependListener(event, handler)` - Add to front
 - `prependOnceListener(event, handler)` - Add once to front
+- `addListener(event, handler)` - Alias for on()
 
 ### Unsubscribe
 - `off(event, handler)` - Remove handler
 - `offAll(event?)` - Remove all for event
 - `clear()` - Remove all handlers
+- `removeListener(event, handler)` - Alias for off()
+- `removeAllListeners(event?)` - Alias for offAll()
 
 ### Emit
-- `emit(event, payload)` - Sync emit
-- `emitAsync(event, payload)` - Async emit, returns Promise<unknown[]>
+- `emit(event, payload)` - Sync emit, returns void
+- `emitAsync(event, payload)` - Sequential async emit, returns Promise<unknown[]>
+- `emitParallel(event, payload)` - Concurrent async emit, returns Promise<unknown[]> in registration order
 
 ### Inspect
-- `listenerCount(event)` - Count listeners
+- `listenerCount(event)` - Count listeners (also '*' and 'prefix:*')
 - `listeners(event)` - Get handlers array
 - `eventNames()` - Get all event names
 - `hasListeners(event)` - Check if has listeners
@@ -71,12 +75,13 @@ unsub();
 emitter.on('*', (event, payload) => {}); // All events
 emitter.on('user:*', (event, payload) => {}); // Pattern match
 ```
+Handlers run in registration order; prependListener()/prependOnceListener() handlers run first.
 
 ## Options
 ```typescript
 {
   errorHandling: 'emit' | 'throw' | 'silent',
-  onError: (error, eventName) => void,
+  onError: (error, eventName) => void, // replaces the strategy when set
   maxListeners: number, // default: 10, 0=disabled
   debug: boolean,
   logger: { log, warn, error }
@@ -85,7 +90,7 @@ emitter.on('user:*', (event, payload) => {}); // Pattern match
 
 ## Types
 ```typescript
-type EventMap = Record<string, unknown>;
+type EventMap = Record<string, unknown>; // createEmitter<T extends object>: plain interfaces work too
 type Handler<T> = (payload: T) => MaybePromise<unknown>;
 type WildcardHandler = (event: string, payload: unknown) => MaybePromise<unknown>;
 type Unsubscribe = () => void;

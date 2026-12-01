@@ -53,7 +53,7 @@ emitter.prependOnceListener('message', (msg) => {
 });
 
 // Even runs before wildcards registered earlier
-emitter.on('*', (event, data) => console.log('Wildcard'));  // Runs second
+emitter.on('*', () => console.log('Wildcard'));  // Runs second
 emitter.prependListener('message', () => console.log('Prepended')); // Runs first`}
         language="typescript"
         filename="prepend.ts"

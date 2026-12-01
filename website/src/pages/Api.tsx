@@ -8,13 +8,14 @@ export function Api() {
         
         <h2 className="text-2xl font-semibold mt-8 mb-4">createEmitter</h2>
         <p className="text-[hsl(var(--muted-foreground))] mb-4">
-          Creates a new event emitter instance.
+          Creates a new event emitter instance. Equivalent to <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">new Emitter&lt;T&gt;(options)</code>;
+          the <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">Emitter</code> class can also be extended.
         </p>
         
         <CodeBlock 
-          code={`function createEmitter<T extends EventMap>(
+          code={`function createEmitter<T extends object = EventMap>(
   options?: EmitterOptions
-): EmitterInstance<T>`}
+): Emitter<T>`}
           language="typescript"
           filename="types.d.ts"
         />
@@ -32,16 +33,22 @@ export function Api() {
             </thead>
             <tbody className="text-[hsl(var(--muted-foreground))]">
               <tr className="border-b border-[hsl(var(--border))]">
-                <td className="py-2 pr-4 font-mono text-[hsl(var(--foreground))]">onError</td>
-                <td className="py-2 pr-4 font-mono">'emit' | 'throw' | 'silent' | fn</td>
+                <td className="py-2 pr-4 font-mono text-[hsl(var(--foreground))]">errorHandling</td>
+                <td className="py-2 pr-4 font-mono">'emit' | 'throw' | 'silent'</td>
                 <td className="py-2 pr-4">'emit'</td>
-                <td className="py-2">Error handling strategy</td>
+                <td className="py-2">What to do when a handler throws</td>
+              </tr>
+              <tr className="border-b border-[hsl(var(--border))]">
+                <td className="py-2 pr-4 font-mono text-[hsl(var(--foreground))]">onError</td>
+                <td className="py-2 pr-4 font-mono">(error: Error, eventName: string) =&gt; void</td>
+                <td className="py-2 pr-4">-</td>
+                <td className="py-2">Custom error handler; replaces the strategy when set</td>
               </tr>
               <tr className="border-b border-[hsl(var(--border))]">
                 <td className="py-2 pr-4 font-mono text-[hsl(var(--foreground))]">maxListeners</td>
                 <td className="py-2 pr-4 font-mono">number</td>
                 <td className="py-2 pr-4">10</td>
-                <td className="py-2">Max listeners per event</td>
+                <td className="py-2">Warn when an event has more listeners (0 disables)</td>
               </tr>
               <tr className="border-b border-[hsl(var(--border))]">
                 <td className="py-2 pr-4 font-mono text-[hsl(var(--foreground))]">debug</td>
@@ -52,8 +59,8 @@ export function Api() {
               <tr className="border-b border-[hsl(var(--border))]">
                 <td className="py-2 pr-4 font-mono text-[hsl(var(--foreground))]">logger</td>
                 <td className="py-2 pr-4 font-mono">EmitterLogger</td>
-                <td className="py-2 pr-4">console</td>
-                <td className="py-2">Custom logger</td>
+                <td className="py-2 pr-4">console, prefixed [Emitter]</td>
+                <td className="py-2">Logger with log, warn and error</td>
               </tr>
             </tbody>
           </table>
@@ -64,13 +71,19 @@ export function Api() {
         <h3 className="text-xl font-semibold mt-6 mb-3">on(event, handler)</h3>
         <p className="text-[hsl(var(--muted-foreground))] mb-2">Subscribe to an event. Returns an unsubscribe function.</p>
         <CodeBlock 
-          code={`on<K extends keyof T>(event: K, handler: Handler<T[K]>): Unsubscribe`}
+          code={`on<K extends keyof T>(event: K, handler: Handler<T[K]>): Unsubscribe
+on(event: '*', handler: WildcardHandler): Unsubscribe
+on(event: \`\${string}:*\`, handler: PatternHandler): Unsubscribe
+
+type Handler<T> = (payload: T) => MaybePromise<unknown>
+type WildcardHandler = (eventName: string, payload: unknown) => MaybePromise<unknown>
+type PatternHandler = (eventName: string, payload: unknown) => MaybePromise<unknown>`}
           language="typescript"
           filename="types.d.ts"
         />
 
         <h3 className="text-xl font-semibold mt-6 mb-3">once(event, handler)</h3>
-        <p className="text-[hsl(var(--muted-foreground))] mb-2">Subscribe to an event once.</p>
+        <p className="text-[hsl(var(--muted-foreground))] mb-2">Subscribe to an event once. Also accepts <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">'*'</code> and <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">'prefix:*'</code>.</p>
         <CodeBlock 
           code={`once<K extends keyof T>(event: K, handler: Handler<T[K]>): Unsubscribe`}
           language="typescript"
@@ -78,7 +91,7 @@ export function Api() {
         />
 
         <h3 className="text-xl font-semibold mt-6 mb-3">off(event, handler)</h3>
-        <p className="text-[hsl(var(--muted-foreground))] mb-2">Remove a specific handler.</p>
+        <p className="text-[hsl(var(--muted-foreground))] mb-2">Remove a specific handler. Also accepts <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">'*'</code> and <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">'prefix:*'</code>.</p>
         <CodeBlock 
           code={`off<K extends keyof T>(event: K, handler: Handler<T[K]>): void`}
           language="typescript"
@@ -86,15 +99,15 @@ export function Api() {
         />
 
         <h3 className="text-xl font-semibold mt-6 mb-3">emit(event, data)</h3>
-        <p className="text-[hsl(var(--muted-foreground))] mb-2">Emit an event synchronously. Returns true if there were handlers.</p>
+        <p className="text-[hsl(var(--muted-foreground))] mb-2">Emit an event synchronously. Async handlers are started but not awaited.</p>
         <CodeBlock 
-          code={`emit<K extends keyof T>(event: K, data: T[K]): boolean`}
+          code={`emit<K extends keyof T>(event: K, data: T[K]): void`}
           language="typescript"
           filename="types.d.ts"
         />
 
         <h3 className="text-xl font-semibold mt-6 mb-3">emitAsync(event, data)</h3>
-        <p className="text-[hsl(var(--muted-foreground))] mb-2">Emit an event and run handlers sequentially (waterfall). Returns array of results.</p>
+        <p className="text-[hsl(var(--muted-foreground))] mb-2">Emit an event and run handlers sequentially (waterfall). Returns the handlers' return values.</p>
         <CodeBlock
           code={`emitAsync<K extends keyof T>(event: K, data: T[K]): Promise<unknown[]>`}
           language="typescript"
@@ -111,8 +124,8 @@ export function Api() {
 
         <h3 className="text-xl font-semibold mt-6 mb-3">Subscription Methods</h3>
         <ul className="list-disc list-inside space-y-2 text-[hsl(var(--muted-foreground))]">
-          <li><code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">prependListener(event, handler)</code> - Add handler to run before all others</li>
-          <li><code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">prependOnceListener(event, handler)</code> - Add once-handler to run first</li>
+          <li><code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">prependListener(event, handler)</code> - Add handler to run before all others (event names only, no wildcards)</li>
+          <li><code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">prependOnceListener(event, handler)</code> - Add once-handler to run first (event names only, no wildcards)</li>
           <li><code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">addListener(event, handler)</code> - Alias for on()</li>
         </ul>
 
@@ -126,10 +139,16 @@ export function Api() {
 
         <h3 className="text-xl font-semibold mt-6 mb-3">Inspection Methods</h3>
         <ul className="list-disc list-inside space-y-2 text-[hsl(var(--muted-foreground))]">
-          <li><code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">listenerCount(event)</code> - Get handler count for an event</li>
-          <li><code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">listeners(event)</code> - Get all handlers for an event</li>
+          <li><code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">listenerCount(event)</code> - Get handler count for an event, <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">'*'</code> or <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">'prefix:*'</code></li>
+          <li><code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">listeners(event)</code> - Get the handlers for an event (original functions for <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">once()</code>)</li>
           <li><code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">eventNames()</code> - Get all registered event names</li>
           <li><code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">hasListeners(event)</code> - Check if event has handlers</li>
+        </ul>
+
+        <h3 className="text-xl font-semibold mt-6 mb-3">Configuration Methods</h3>
+        <ul className="list-disc list-inside space-y-2 text-[hsl(var(--muted-foreground))]">
+          <li><code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">getMaxListeners()</code> / <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">setMaxListeners(n)</code> - Read or change the warning threshold</li>
+          <li><code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">isDebug()</code> / <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">setDebug(enabled)</code> - Read or toggle debug logging</li>
         </ul>
       </article>
     </div>

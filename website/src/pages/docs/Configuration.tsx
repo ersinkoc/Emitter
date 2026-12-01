@@ -15,15 +15,18 @@ export function Configuration() {
 
 const emitter = createEmitter({
   // Error handling strategy
-  onError: 'emit', // 'emit' | 'throw' | 'silent' | function
-  
-  // Maximum listeners per event (memory leak warning)
-  maxListeners: 10, // default: 10, use 0 for unlimited
-  
+  errorHandling: 'emit', // 'emit' | 'throw' | 'silent' (default: 'emit')
+
+  // Custom error handler; takes precedence over errorHandling
+  onError: (error, eventName) => console.error(eventName, error),
+
+  // Warn when an event has more listeners than this
+  maxListeners: 10, // default: 10, use 0 to disable the warning
+
   // Enable debug logging
   debug: false,
-  
-  // Custom logger for debug mode
+
+  // Logger for debug output, warnings and unhandled errors
   logger: console,
 });`}
         language="typescript"
@@ -32,32 +35,40 @@ const emitter = createEmitter({
 
       <h2 className="text-xl font-semibold mt-8 mb-4">Max Listeners Warning</h2>
       <p className="text-[hsl(var(--muted-foreground))] mb-4">
-        Prevent memory leaks with listener limits:
+        Spot listener leaks with a warning threshold. Listeners are never rejected; a warning is
+        logged for each listener added beyond the limit:
       </p>
 
       <CodeBlock 
-        code={`const emitter = createEmitter({ maxListeners: 5 });
+        code={`import { createEmitter } from '@oxog/emitter';
 
-// Adding more than 5 listeners will log a warning
-for (let i = 0; i < 10; i++) {
+const emitter = createEmitter({ maxListeners: 5 });
+
+for (let i = 0; i < 6; i++) {
   emitter.on('event', () => {});
 }
-// Warning: Possible memory leak detected. 10 listeners added for event "event".`}
+// [Emitter] Possible memory leak detected. 6 listeners for "event" event.
+
+emitter.setMaxListeners(0); // disable the warning`}
         language="typescript"
         filename="maxListeners.ts"
       />
 
       <h2 className="text-xl font-semibold mt-8 mb-4">Debug Mode</h2>
       <p className="text-[hsl(var(--muted-foreground))] mb-4">
-        Enable debug logging to see all emitter activity:
+        Enable debug logging to see subscriptions and emits. A custom logger needs
+        <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">log</code>, <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">warn</code> and <code className="px-1 py-0.5 bg-[hsl(var(--muted))] rounded">error</code>:
       </p>
 
       <CodeBlock 
-        code={`const emitter = createEmitter({ 
+        code={`import { createEmitter } from '@oxog/emitter';
+
+const emitter = createEmitter({
   debug: true,
   logger: {
     log: (...args) => console.log('[Emitter]', ...args),
     warn: (...args) => console.warn('[Emitter]', ...args),
+    error: (...args) => console.error('[Emitter]', ...args),
   },
 });
 
@@ -65,7 +76,7 @@ emitter.on('test', () => {});
 // [Emitter] Subscribed to "test"
 
 emitter.emit('test', 'data');
-// [Emitter] Emitting "test" with data: "data"`}
+// [Emitter] Emitting "test"`}
         language="typescript"
         filename="debug.ts"
       />
