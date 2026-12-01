@@ -175,7 +175,7 @@ export class Emitter<TEvents extends object = EventMap> implements EmitterInstan
 
     const wrapper: OnceWrapper = (...args: unknown[]) => {
       this.store.remove(event, wrapper);
-      return handler(...args);
+      return handler(...args) as unknown;
     };
     wrapper.listener = handler;
 
@@ -240,7 +240,7 @@ export class Emitter<TEvents extends object = EventMap> implements EmitterInstan
 
     const wrapper: OnceWrapper = (...args: unknown[]) => {
       this.store.remove(event, wrapper);
-      return handler(...args);
+      return handler(...args) as unknown;
     };
     wrapper.listener = handler;
 
@@ -507,6 +507,7 @@ export class Emitter<TEvents extends object = EventMap> implements EmitterInstan
    * emitter.eventNames(); // ['message', 'user:login']
    * ```
    */
+  // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- documents the '*' wildcard
   eventNames(): (keyof TEvents | '*' | string)[] {
     return this.store.events();
   }

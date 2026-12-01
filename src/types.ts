@@ -298,6 +298,7 @@ export interface EmitterInstance<TEvents extends object> {
   /**
    * Get all event names that have listeners.
    */
+  // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- documents the '*' wildcard
   eventNames(): (keyof TEvents | '*' | string)[];
 
   /**

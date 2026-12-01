@@ -76,6 +76,7 @@ describe('async', () => {
 
     it('should convert non-Error exceptions to Error', async () => {
       const handler = vi.fn(() => {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- covers non-Error throws
         throw 'string error';
       });
       const onError = vi.fn();
@@ -190,6 +191,7 @@ describe('async', () => {
 
     it('should convert non-Error exceptions to Error', async () => {
       const handler = vi.fn(() => {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- covers non-Error throws
         throw 'string error';
       });
       const onError = vi.fn();
@@ -268,6 +270,7 @@ describe('async', () => {
 
     it('should convert non-Error exceptions to Error in sync', () => {
       const handler = vi.fn(() => {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- covers non-Error throws
         throw 'string error';
       });
       const onError = vi.fn();
@@ -292,6 +295,7 @@ describe('async', () => {
     });
 
     it('should convert non-Error promise rejections to Error', async () => {
+      // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- covers non-Error rejections
       const handler = vi.fn(() => Promise.reject('string error'));
       const onError = vi.fn();
 

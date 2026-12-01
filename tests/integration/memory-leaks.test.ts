@@ -91,6 +91,7 @@ describe('Memory Leak Prevention', () => {
       emitter.off('message', handler);
 
       // Remove our reference
+      // eslint-disable-next-line no-useless-assignment -- drops the last strong reference for the GC check
       handler = null;
 
       // Force garbage collection if available (not guaranteed)

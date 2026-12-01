@@ -40,7 +40,7 @@ export async function executeHandlersAsync(
 
   for (const { handler, args } of handlers) {
     try {
-      const result = handler(...args);
+      const result = handler(...args) as unknown;
       // Await if it's a promise, otherwise just use the value
       results.push(await Promise.resolve(result));
     } catch (error) {
@@ -81,7 +81,7 @@ export async function executeHandlersParallel(
 ): Promise<unknown[]> {
   const promises = handlers.map(async ({ handler, args }) => {
     try {
-      const result = handler(...args);
+      const result = handler(...args) as unknown;
       return await Promise.resolve(result);
     } catch (error) {
       onError(error instanceof Error ? error : new Error(String(error)));
@@ -117,7 +117,7 @@ export function executeHandlersSync(
 ): void {
   for (const { handler, args } of handlers) {
     try {
-      const result = handler(...args);
+      const result = handler(...args) as unknown;
       // If result is a promise, catch errors but don't wait
       if (result && typeof result === 'object' && 'catch' in result) {
         (result as Promise<unknown>).catch((e: unknown) => {

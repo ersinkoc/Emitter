@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- The package now ships `LICENSE` (MIT), `README.md` and `CHANGELOG.md` explicitly, and
+  `package.json` has a `bugs` URL. The JavaScript and declaration files are unchanged.
+
+### Internal
+- Tooling: adopted oxog-standard. Lint is ESLint 10 with typescript-eslint
+  recommended-type-checked (plus the strict rules kept from 1.x); managed CI (Node 18
+  to 26) and Trusted Publishing release workflow; packed-archive checks with publint and
+  Are The Types Wrong.
+
 ## [1.2.1] - 2026-12-01
 
 ### Fixed
