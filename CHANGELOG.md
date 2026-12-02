@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-02
+
 ### Fixed
 - The unsubscribe function returned by `on()`/`addListener()`/`prependListener()` now removes exactly the registration it was returned for. Previously it removed the most recent registration of the same function: after `const off = emitter.on('x', h); emitter.once('x', h); off();` the `once()` was cancelled and `h` stayed subscribed for good, unsubscribing a prepended handler could leave it running first, and calling the same unsubscribe twice (or after `offAll()` and a new `on()`) removed another registration. A second call is now a no-op. `off(event, handler)` still removes the most recent registration, as in Node.
 - A handler that threw or rejected with a value that cannot be converted to a string (an `Object.create(null)` object, an object whose `toString()` throws, a revoked proxy) made the error conversion throw: `emitAsync()`/`emitParallel()` rejected with a `TypeError` even with `errorHandling: 'silent'`, and an async handler started by `emit()` caused an unhandled promise rejection, which terminates Node. Such values now become an `Error` ("Non-error value thrown …") and follow the configured error strategy.
