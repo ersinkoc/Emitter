@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-02
+
 ### Fixed
 - An emitter assigned to an `EmitterInstance` annotation now compiles: `const e: EmitterInstance<EventMap> = createEmitter()` (or `new Emitter()`) failed with TS2322, because TypeScript inferred the event map from the annotation as `{ [x: string]: {} }`. The annotation's event map is now inferred, also for a typed map (`const e: EmitterInstance<MyEvents> = createEmitter()`). This adds an optional, type-only `'~events'` member to `EmitterInstance` and `Emitter`, which is never set at runtime. As a side effect, two `Emitter` classes whose event maps differ only by extra events are now assignable to each other (`Emitter<{ a: string }>` and `Emitter<{ a: string; b: number }>`, both ways); previously the class's event map was compared invariantly.
 
