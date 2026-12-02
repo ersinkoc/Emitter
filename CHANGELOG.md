@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+- Every README example is now type-checked and run by `tests/readme/readme-examples.test.ts`, which also fails when a README example changes without the test. Fixed the examples that did not compile: *Creating an Emitter* called `createEmitter<MyEvents>(options?)`, which is not valid TypeScript, and *Emitting Events* declared `const results` twice. The *Subscribing to Events* `prependListener` handler now uses its `payload` argument.
+
 ## [1.3.2] - 2026-12-02
 
 ### Fixed

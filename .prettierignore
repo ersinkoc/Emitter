@@ -24,3 +24,6 @@ test-fixtures/
 # Managed by oxog-standard: copied verbatim, never reformatted
 eslint.base.mjs
 scripts/check-package.mjs
+
+# README examples are copied verbatim; the drift guard compares them with README.md
+tests/readme/

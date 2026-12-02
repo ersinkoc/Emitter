@@ -54,8 +54,8 @@ emitter.emit('user:login', { userId: 'user_123', timestamp: Date.now() });
 ### Creating an Emitter
 
 ```typescript
-// Factory function
-const emitter = createEmitter<MyEvents>(options?);
+// Factory function (options are optional; see Configuration)
+const emitter = createEmitter<MyEvents>();
 
 // Or extend the class
 class MyService extends Emitter<MyEvents> {
@@ -84,7 +84,7 @@ emitter.once('message', (payload) => {
 
 // Prepend listener (runs before ALL other handlers, including wildcards)
 emitter.prependListener('message', (payload) => {
-  console.log('Runs first');
+  console.log('Runs first:', payload);
 });
 ```
 
@@ -112,11 +112,11 @@ without an event map.
 emitter.emit('message', 'Hello!');
 
 // Async emit - sequential (handlers run one after another)
-const results = await emitter.emitAsync('message', 'Hello!');
+const sequential = await emitter.emitAsync('message', 'Hello!');
 
 // Async emit - parallel (all handlers run concurrently)
 // 10 handlers × 100ms = ~100ms total (vs 1000ms with emitAsync)
-const results = await emitter.emitParallel('message', 'Hello!');
+const parallel = await emitter.emitParallel('message', 'Hello!');
 ```
 
 Both async methods return one result per handler, in registration order; a handler that
