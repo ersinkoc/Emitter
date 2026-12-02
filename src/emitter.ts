@@ -65,6 +65,9 @@ interface ResolvedOptions {
  * ```
  */
 export class Emitter<TEvents extends object = EventMap> implements EmitterInstance<TEvents> {
+  /** Type-only marker for event map inference; see {@link EmitterInstance}. Never set. */
+  declare readonly '~events'?: (events: Partial<TEvents>) => void;
+
   /** Handler storage */
   private store: HandlerStore;
 

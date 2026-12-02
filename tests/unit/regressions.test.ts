@@ -1,5 +1,6 @@
 import { describe, it, expect, expectTypeOf, vi } from 'vitest';
-import { createEmitter } from '../../src/emitter';
+import { Emitter, createEmitter } from '../../src/emitter';
+import type { EmitterInstance, EventMap } from '../../src/types';
 
 describe('once/off interplay', () => {
   it('off() removes a once handler only for that event', () => {
@@ -467,5 +468,48 @@ describe('thrown values that cannot be converted to a string', () => {
       process.off('unhandledRejection', unhandled);
     }
     expect(unhandled).not.toHaveBeenCalled();
+  });
+});
+
+describe('an emitter assigned to an EmitterInstance annotation', () => {
+  // Type checked by `npm run typecheck`. TypeScript inferred the event map from the
+  // annotation as `{ [x: string]: {} }`, which is not assignable to it (TS2322).
+  interface AppEvents {
+    ready: undefined;
+    'user:login': { userId: string };
+  }
+
+  it('compiles for the untyped and typed factory and constructor', () => {
+    const fromFactory: EmitterInstance<EventMap> = createEmitter();
+    const fromClass: EmitterInstance<EventMap> = new Emitter();
+    const typedFactory: EmitterInstance<AppEvents> = createEmitter();
+    const typedClass: EmitterInstance<AppEvents> = new Emitter();
+    const explicit: EmitterInstance<AppEvents> = createEmitter<AppEvents>();
+
+    const seen: unknown[] = [];
+    fromFactory.on('anything', (payload) => void seen.push(payload));
+    fromFactory.emit('anything', 1);
+    fromClass.on('x:*', (eventName, payload) => void seen.push([eventName, payload]));
+    fromClass.emit('x:y', 2);
+    typedFactory.on('user:login', (payload) => {
+      expectTypeOf(payload).toEqualTypeOf<{ userId: string }>();
+      seen.push(payload.userId);
+    });
+    typedFactory.emit('user:login', { userId: 'u1' });
+    // @ts-expect-error the payload is still checked against the annotation's event map
+    typedClass.emit('user:login', { id: 1 });
+    // @ts-expect-error unknown event names are still rejected
+    explicit.emit('nope', undefined);
+
+    expect(seen).toEqual([1, ['x:y', 2], 'u1']);
+  });
+
+  it('keeps the inferred types of unannotated emitters', () => {
+    expectTypeOf(createEmitter()).toEqualTypeOf<Emitter<EventMap>>();
+    expectTypeOf(new Emitter()).toEqualTypeOf<Emitter<EventMap>>();
+    expectTypeOf(createEmitter<AppEvents>()).toEqualTypeOf<Emitter<AppEvents>>();
+    expectTypeOf<Emitter<AppEvents>>().toMatchTypeOf<EmitterInstance<AppEvents>>();
+    expect(Object.keys(createEmitter())).not.toContain('~events');
+    expect('~events' in createEmitter()).toBe(false);
   });
 });

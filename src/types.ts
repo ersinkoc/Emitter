@@ -167,6 +167,13 @@ export interface EmitterOptions {
  * @typeParam TEvents - The event map type
  */
 export interface EmitterInstance<TEvents extends object> {
+  /**
+   * Type-only marker, never set at runtime. It lets TypeScript infer the event map from an
+   * annotation: without it, `const e: EmitterInstance<EventMap> = createEmitter()` inferred
+   * `{ [x: string]: {} }` from the `keyof TEvents` constraints and did not compile.
+   */
+  '~events'?(events: Partial<TEvents>): void;
+
   // === Subscription Methods ===
 
   /**
