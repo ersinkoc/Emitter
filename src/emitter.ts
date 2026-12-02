@@ -143,11 +143,11 @@ export class Emitter<TEvents extends object = EventMap> implements EmitterInstan
     this.validateEvent(event);
     this.validateHandler(handler);
 
-    this.store.add(event, handler);
+    const entry = this.store.add(event, handler);
     this.checkMaxListeners(event);
     this.debugLogger.log(DebugMessages.subscribe(event));
 
-    return () => this.off(event as keyof TEvents, handler as Handler<TEvents[keyof TEvents]>);
+    return this.unsubscriber(event, entry);
   }
 
   /**
@@ -216,11 +216,11 @@ export class Emitter<TEvents extends object = EventMap> implements EmitterInstan
     this.validateEvent(event);
     this.validateHandler(handler);
 
-    this.store.add(event, handler, true);
+    const entry = this.store.add(event, handler, true);
     this.checkMaxListeners(event);
     this.debugLogger.log(DebugMessages.subscribe(event));
 
-    return () => this.off(event as keyof TEvents, handler as Handler<TEvents[keyof TEvents]>);
+    return this.unsubscriber(event, entry);
   }
 
   /**
@@ -612,6 +612,18 @@ export class Emitter<TEvents extends object = EventMap> implements EmitterInstan
   // ============================================================
   // Private Methods
   // ============================================================
+
+  /**
+   * Unsubscribe function bound to one registration: it removes exactly that entry
+   * (not the most recent registration of the same function), and only once.
+   */
+  private unsubscriber(event: string, entry: object): Unsubscribe {
+    return () => {
+      if (this.store.removeEntry(event, entry)) {
+        this.debugLogger.log(DebugMessages.unsubscribe(event));
+      }
+    };
+  }
 
   /**
    * Validate event name.

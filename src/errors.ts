@@ -109,8 +109,17 @@ export function handleError(error: Error, context: ErrorContext): void {
  * ```
  */
 export function toError(error: unknown): Error {
-  if (error instanceof Error) {
-    return error;
+  // `instanceof` throws for a revoked proxy and String() for a null-prototype object or
+  // a throwing toString(); this runs in catch blocks and promise callbacks, where a throw
+  // would escape the error strategy (or become an unhandled rejection).
+  let message: string;
+  try {
+    if (error instanceof Error) {
+      return error;
+    }
+    message = String(error);
+  } catch {
+    message = 'Non-error value thrown (could not be converted to a string)';
   }
-  return new Error(String(error));
+  return new Error(message);
 }

@@ -4,6 +4,7 @@
  */
 
 import type { AnyFunction } from './types';
+import { toError } from './errors';
 
 /**
  * Handler execution entry.
@@ -44,7 +45,7 @@ export async function executeHandlersAsync(
       // Await if it's a promise, otherwise just use the value
       results.push(await Promise.resolve(result));
     } catch (error) {
-      onError(error instanceof Error ? error : new Error(String(error)));
+      onError(toError(error));
       // Keep the failed handler's slot so results line up with handlers (same as parallel).
       results.push(undefined);
     }
@@ -84,7 +85,7 @@ export async function executeHandlersParallel(
       const result = handler(...args) as unknown;
       return await Promise.resolve(result);
     } catch (error) {
-      onError(error instanceof Error ? error : new Error(String(error)));
+      onError(toError(error));
       return undefined;
     }
   });
@@ -121,11 +122,11 @@ export function executeHandlersSync(
       // If result is a promise, catch errors but don't wait
       if (result && typeof result === 'object' && 'catch' in result) {
         (result as Promise<unknown>).catch((e: unknown) => {
-          onAsyncError(e instanceof Error ? e : new Error(String(e)));
+          onAsyncError(toError(e));
         });
       }
     } catch (error) {
-      onError(error instanceof Error ? error : new Error(String(error)));
+      onError(toError(error));
     }
   }
 }

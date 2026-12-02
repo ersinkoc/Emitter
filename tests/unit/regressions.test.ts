@@ -344,3 +344,128 @@ describe('once() under overlapping emits', () => {
     expect(handler.mock.calls).toEqual([[1]]);
   });
 });
+
+describe('unsubscribe function is bound to its own registration', () => {
+  it('does not remove a later once() registration of the same handler', () => {
+    const emitter = createEmitter<{ x: number }>();
+    const handler = vi.fn();
+    const unsubscribe = emitter.on('x', handler);
+    emitter.once('x', handler);
+
+    unsubscribe();
+    emitter.emit('x', 1);
+    emitter.emit('x', 2);
+
+    expect(handler.mock.calls).toEqual([[1]]);
+    expect(emitter.eventNames()).toEqual([]);
+  });
+
+  it('removes the prepended registration, not a later appended one', () => {
+    const emitter = createEmitter<{ x: number }>();
+    const order: string[] = [];
+    const handler = () => void order.push('h');
+    const unsubscribe = emitter.prependListener('x', handler);
+    emitter.on('x', () => void order.push('g'));
+    emitter.on('x', handler);
+
+    unsubscribe();
+    emitter.emit('x', 1);
+
+    expect(order).toEqual(['g', 'h']);
+  });
+
+  it('is a no-op when called again or after offAll()', () => {
+    const emitter = createEmitter<{ x: number }>();
+    const handler = vi.fn();
+    const first = emitter.on('x', handler);
+    emitter.on('x', handler);
+    first();
+    first();
+    expect(emitter.listenerCount('x')).toBe(1);
+
+    const stale = emitter.on('x', handler);
+    emitter.offAll('x');
+    emitter.on('x', handler);
+    stale();
+    emitter.emit('x', 1);
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it('works for wildcard and pattern registrations', () => {
+    const emitter = createEmitter();
+    const handler = vi.fn();
+    const offWildcard = emitter.on('*', handler);
+    const offPattern = emitter.on('a:b:*', handler);
+    emitter.on('a:b:*', handler);
+
+    offWildcard();
+    offWildcard();
+    offPattern();
+    offPattern();
+    emitter.emit('a:b:c', 1);
+
+    expect(handler.mock.calls).toEqual([['a:b:c', 1]]);
+    expect(emitter.eventNames()).toEqual(['a:b:*']);
+  });
+});
+
+describe('thrown values that cannot be converted to a string', () => {
+  const unconvertible = () => [
+    Object.create(null) as object,
+    {
+      toString(): string {
+        throw new Error('no string');
+      },
+    },
+    (() => {
+      const revocable = Proxy.revocable({}, {});
+      revocable.revoke();
+      return revocable.proxy;
+    })(),
+  ];
+
+  it('stay inside the error strategy for emitAsync() and emitParallel()', async () => {
+    for (const value of unconvertible()) {
+      const emitter = createEmitter<{ x: number }>({ errorHandling: 'silent' });
+      emitter.on('x', () => {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- covers non-Error throws
+        throw value;
+      });
+      emitter.on('x', () => Promise.reject(value as Error));
+      emitter.on('x', () => 'after');
+
+      await expect(emitter.emitAsync('x', 1)).resolves.toEqual([undefined, undefined, 'after']);
+      await expect(emitter.emitParallel('x', 1)).resolves.toEqual([undefined, undefined, 'after']);
+    }
+  });
+
+  it('reach error listeners from emit() without an unhandled rejection', async () => {
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    try {
+      for (const value of unconvertible()) {
+        const emitter = createEmitter<{ x: number; error: Error }>();
+        const onError = vi.fn();
+        emitter.on('error', onError);
+        emitter.on('x', () => {
+          // eslint-disable-next-line @typescript-eslint/only-throw-error -- covers non-Error throws
+          throw value;
+        });
+        emitter.on('x', () => Promise.reject(value as Error));
+
+        emitter.emit('x', 1);
+        await new Promise((resolve) => setImmediate(resolve));
+
+        expect(onError).toHaveBeenCalledTimes(2);
+        for (const [error] of onError.mock.calls as [Error][]) {
+          expect(error).toBeInstanceOf(Error);
+          expect(error.message).toMatch(/Non-error value thrown/);
+        }
+      }
+      await new Promise((resolve) => setImmediate(resolve));
+    } finally {
+      process.off('unhandledRejection', unhandled);
+    }
+    expect(unhandled).not.toHaveBeenCalled();
+  });
+});

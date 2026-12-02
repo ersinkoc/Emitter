@@ -90,15 +90,17 @@ export class HandlerStore {
    * store.add('message', handler);
    * store.add('message', priorityHandler, true); // prepend
    * ```
+   *
+   * @returns A token for this registration, for {@link HandlerStore.removeEntry}
    */
-  add(event: string, handler: AnyFunction, prepend = false): void {
+  add(event: string, handler: AnyFunction, prepend = false): object {
     // Assign priority: prepended handlers get negative priority (run first)
     const priority = prepend ? --this.prependPriorityCounter : ++this.priorityCounter;
     const stored: StoredHandler = { handler, priority };
 
     if (isWildcard(event)) {
       this.wildcardHandlers.push(stored);
-      return;
+      return stored;
     }
 
     if (isPatternWildcard(event)) {
@@ -110,13 +112,44 @@ export class HandlerStore {
         existing.push(stored);
         this.patternHandlers.set(prefix, existing);
       }
-      return;
+      return stored;
     }
 
     // Regular event
     const existing = this.handlers.get(event) ?? [];
     existing.push(stored);
     this.handlers.set(event, existing);
+    return stored;
+  }
+
+  /**
+   * Remove exactly the registration identified by `entry` (the token returned by
+   * {@link HandlerStore.add}). Unlike {@link HandlerStore.remove}, this never removes
+   * another registration of the same function, and a second call is a no-op.
+   *
+   * @param event - Event name or pattern the entry was added under
+   * @param entry - Token returned by `add()`
+   * @returns True if the entry was still registered and has been removed
+   */
+  removeEntry(event: string, entry: object): boolean {
+    if (isWildcard(event)) {
+      const index = this.wildcardHandlers.indexOf(entry as StoredHandler);
+      if (index === -1) return false;
+      this.wildcardHandlers.splice(index, 1);
+      return true;
+    }
+
+    // isPatternWildcard guarantees a prefix
+    const key = isPatternWildcard(event) ? (extractPrefix(event) as string) : event;
+    const map = isPatternWildcard(event) ? this.patternHandlers : this.handlers;
+    const stored = map.get(key);
+    const index = stored ? stored.indexOf(entry as StoredHandler) : -1;
+    if (!stored || index === -1) return false;
+    stored.splice(index, 1);
+    if (stored.length === 0) {
+      map.delete(key);
+    }
+    return true;
   }
 
   /**
