@@ -1,5 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
-import { executeHandlersAsync, executeHandlersParallel, executeHandlersSync } from '../../src/async';
+import {
+  executeHandlersAsync,
+  executeHandlersParallel,
+  executeHandlersSync,
+} from '../../src/async';
 
 describe('async', () => {
   describe('executeHandlersAsync', () => {
