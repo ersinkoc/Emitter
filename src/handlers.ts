@@ -217,10 +217,15 @@ export class HandlerStore {
       result.push({ handler, isWildcard: true, priority });
     }
 
-    // Pattern handlers - O(1) lookup using prefix extraction
-    // Extract prefix from event name (e.g., 'user:login' -> 'user')
-    const colonIndex = event.indexOf(':');
-    if (colonIndex > 0) {
+    // Pattern handlers - one O(1) lookup per colon in the event name, so a
+    // multi-segment pattern matches too: 'a:b:c' checks prefixes 'a' and 'a:b'
+    // (patterns 'a:*' and 'a:b:*').
+    for (
+      let colonIndex = event.indexOf(':');
+      colonIndex !== -1;
+      colonIndex = event.indexOf(':', colonIndex + 1)
+    ) {
+      if (colonIndex === 0) continue;
       const prefix = event.slice(0, colonIndex);
       const patternHandlers = this.patternHandlers.get(prefix);
       if (patternHandlers) {

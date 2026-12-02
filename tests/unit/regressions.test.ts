@@ -264,3 +264,83 @@ describe('1.2.1 regressions', () => {
     expect(logger.warn).toHaveBeenCalledTimes(4);
   });
 });
+
+describe('multi-segment patterns', () => {
+  it('a pattern with a nested prefix fires for matching events only', () => {
+    const emitter = createEmitter();
+    const names: string[] = [];
+    emitter.on('user:profile:*', (name) => void names.push(name));
+
+    emitter.emit('user:profile:update', {});
+    emitter.emit('user:login', {});
+    emitter.emit('user:profile', {});
+
+    expect(names).toEqual(['user:profile:update']);
+  });
+
+  it('nested and outer patterns both fire, in registration order', () => {
+    const emitter = createEmitter();
+    const order: string[] = [];
+    emitter.on('a:b:*', () => void order.push('a:b:*'));
+    emitter.on('a:*', () => void order.push('a:*'));
+
+    emitter.emit('a:b:c', {});
+
+    expect(order).toEqual(['a:b:*', 'a:*']);
+  });
+
+  it('skips the empty prefix of an event name with a leading colon', () => {
+    const emitter = createEmitter();
+    const names: string[] = [];
+    emitter.on('::*', (name) => void names.push(name));
+
+    emitter.emit('::z', {});
+    emitter.emit(':z', {});
+
+    expect(names).toEqual(['::z']);
+  });
+});
+
+describe('once() under overlapping emits', () => {
+  it('fires once when an earlier listener re-emits the event', () => {
+    const emitter = createEmitter<{ tick: number }>();
+    const handler = vi.fn();
+    emitter.on('tick', (n) => {
+      if (n === 1) emitter.emit('tick', 2);
+    });
+    emitter.once('tick', handler);
+
+    emitter.emit('tick', 1);
+
+    expect(handler.mock.calls).toEqual([[2]]);
+  });
+
+  it('prependOnceListener() fires once when a listener prepended later re-emits', () => {
+    const emitter = createEmitter<{ tick: number }>();
+    const handler = vi.fn();
+    emitter.prependOnceListener('tick', handler);
+    emitter.prependListener('tick', (n) => {
+      if (n === 1) emitter.emit('tick', 2);
+    });
+
+    emitter.emit('tick', 1);
+
+    expect(handler.mock.calls).toEqual([[2]]);
+  });
+
+  it('fires once across overlapping emitAsync() calls', async () => {
+    const emitter = createEmitter<{ tick: number }>();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const handler = vi.fn();
+    emitter.on('tick', () => gate);
+    emitter.once('tick', handler);
+
+    const first = emitter.emitAsync('tick', 1);
+    const second = emitter.emitAsync('tick', 2);
+    release();
+    await Promise.all([first, second]);
+
+    expect(handler.mock.calls).toEqual([[1]]);
+  });
+});

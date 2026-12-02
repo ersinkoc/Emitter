@@ -173,7 +173,13 @@ export class Emitter<TEvents extends object = EventMap> implements EmitterInstan
     this.validateEvent(event);
     this.validateHandler(handler);
 
+    // `fired` guards against a second call from an emit that snapshotted the
+    // handlers before this wrapper removed itself (re-entrant emit, or an
+    // overlapping emitAsync()).
+    let fired = false;
     const wrapper: OnceWrapper = (...args: unknown[]) => {
+      if (fired) return undefined;
+      fired = true;
       this.store.remove(event, wrapper);
       return handler(...args) as unknown;
     };
@@ -238,7 +244,13 @@ export class Emitter<TEvents extends object = EventMap> implements EmitterInstan
     this.validateEvent(event);
     this.validateHandler(handler);
 
+    // `fired` guards against a second call from an emit that snapshotted the
+    // handlers before this wrapper removed itself (re-entrant emit, or an
+    // overlapping emitAsync()).
+    let fired = false;
     const wrapper: OnceWrapper = (...args: unknown[]) => {
+      if (fired) return undefined;
+      fired = true;
       this.store.remove(event, wrapper);
       return handler(...args) as unknown;
     };

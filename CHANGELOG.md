@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- A pattern with more than one segment before the `*` (for example `'user:profile:*'`) was accepted by `on()`/`once()` and counted by `listenerCount()`, but never fired: only the part before the first colon (`'user'`) was looked up. It now fires for every event that starts with its prefix (`'user:profile:update'`), alongside any shorter pattern such as `'user:*'`.
+- A `once()` or `prependOnceListener()` handler could run more than once when the event was emitted again before the first emit reached it: from an earlier listener (re-entrant `emit()`), or by two `emitAsync()` calls in flight at the same time. It now runs exactly once, as in Node's EventEmitter; the later emit gets `undefined` in that handler's slot of the `emitAsync()`/`emitParallel()` results.
+
 ## [1.3.0] - 2026-12-02
 
 ### Changed
