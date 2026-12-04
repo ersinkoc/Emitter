@@ -513,3 +513,45 @@ describe('an emitter assigned to an EmitterInstance annotation', () => {
     expect('~events' in createEmitter()).toBe(false);
   });
 });
+
+describe('async onError', () => {
+  it('logs a rejecting async onError instead of leaving an unhandled rejection', async () => {
+    const unhandled: unknown[] = [];
+    const probe = (reason: unknown): void => {
+      unhandled.push(reason);
+    };
+    process.on('unhandledRejection', probe);
+    try {
+      const failure = new Error('report failed');
+      const logger = { error: vi.fn(), warn: vi.fn(), log: vi.fn() };
+      const emitter = createEmitter<{ a: number; b: number }>({
+        // eslint-disable-next-line @typescript-eslint/no-misused-promises -- an async onError is what this test covers
+        onError: async () => {
+          await Promise.resolve();
+          throw failure;
+        },
+        logger,
+      });
+      emitter.on('a', () => {
+        throw new Error('listener failed');
+      });
+      emitter.on('b', async () => {
+        await Promise.resolve();
+        throw new Error('async listener failed');
+      });
+
+      emitter.emit('a', 1);
+      emitter.emit('b', 1);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      expect(logger.error).toHaveBeenCalledTimes(2);
+      expect(logger.error).toHaveBeenCalledWith(
+        '[Emitter] Error in custom error handler:',
+        failure
+      );
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', probe);
+    }
+  });
+});

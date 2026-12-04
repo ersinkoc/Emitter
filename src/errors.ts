@@ -68,12 +68,18 @@ export function handleError(error: Error, context: ErrorContext): void {
 
   // Custom handler takes precedence
   if (customHandler) {
-    try {
-      customHandler(error, eventName);
-    } catch (e) {
-      // If custom handler throws, log it
+    // If custom handler throws (or an async one rejects), log it
+    const logFailure = (e: unknown): void => {
       const log = logger ?? console;
       log.error('[Emitter] Error in custom error handler:', e);
+    };
+    try {
+      const result: unknown = customHandler(error, eventName);
+      if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
+        (result as PromiseLike<unknown>).then(undefined, logFailure);
+      }
+    } catch (e) {
+      logFailure(e);
     }
     return;
   }
