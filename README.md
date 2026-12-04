@@ -206,6 +206,12 @@ const emitter4 = createEmitter({
 });
 ```
 
+Errors thrown by your listeners (including rejections of async listeners) go where
+`errorHandling` sends them, and to `onError` instead when you pass one. An error thrown by an
+`'error'` listener or by `onError` itself, and an error with no `'error'` listener to receive it,
+is logged with `console.error` (or your `logger`), prefixed `[Emitter]`; the remaining listeners
+still run.
+
 ## TypeScript Types
 
 ```typescript
