@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.4] - 2026-12-04
+
 ### Fixed
 - An `onError` option that threw was caught and logged (`[Emitter] Error in custom error handler:`), but an async `onError` that rejected, for example while reporting the error to a remote service, escaped as an unhandled promise rejection, which stops the process on Node 15 and later. The rejection is now logged the same way.
 
